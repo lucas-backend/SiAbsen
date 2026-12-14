@@ -299,13 +299,28 @@ export default function Dashboard() {
 
                         <div className="mt-4 grid grid-cols-2 gap-3 px-5">
                             {isStudent ? (
-                                <Link
-                                    href={student.permission()}
-                                    className={quickLinkClass}
-                                >
-                                    <span>Ajukan Izin</span>
-                                    <ArrowRight size={14} aria-hidden="true" />
-                                </Link>
+                                <>
+                                    <Link
+                                        href={student.permission()}
+                                        className={quickLinkClass}
+                                    >
+                                        <span>Ajukan Izin</span>
+                                        <ArrowRight
+                                            size={14}
+                                            aria-hidden="true"
+                                        />
+                                    </Link>
+                                    <Link
+                                        href={student.history()}
+                                        className={quickLinkClass}
+                                    >
+                                        <span>Riwayat Kehadiran</span>
+                                        <ArrowRight
+                                            size={14}
+                                            aria-hidden="true"
+                                        />
+                                    </Link>
+                                </>
                             ) : (
                                 <>
                                     <Link

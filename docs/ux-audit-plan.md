@@ -658,9 +658,10 @@ Aturan untuk semua task:
 - **Jangan ubah**: endpoint `attendance.me`.
 - **Bergantung pada**: TASK-02, TASK-07, TASK-11, TASK-12
 - **Kriteria selesai**:
-    - [ ] Siswa bisa melihat sesi ke-6 dan lebih lama.
-    - [ ] Sesi yang masih berjalan bertanda "Belum Absen", bukan "Tidak Hadir".
+    - [ ] Siswa bisa melihat sesi ke-6 dan lebih lama. _(perlu dicek manual di browser)_
+    - [ ] Sesi yang masih berjalan bertanda "Belum Absen", bukan "Tidak Hadir". _(perlu dicek manual di browser)_
 - **Estimasi**: M
+- **Catatan eksekusi**: Ringkasan tidak menghitung sesi yang belum berakhir sebagai Tidak Hadir.
 
 ### TASK-29: Halaman login
 

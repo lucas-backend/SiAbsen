@@ -39,6 +39,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::middleware(['role:STUDENT'])->group(function () {
         Route::inertia('student/scan', 'student/scanner')->name('student.scan');
         Route::inertia('student/permission', 'student/permission')->name('student.permission');
+        Route::inertia('student/history', 'student/history')->name('student.history');
 
         Route::post('attendance/sessions/{attendanceSession}/scan', [AttendanceScanController::class, 'store'])->name('attendance.scan.store');
         Route::get('attendance/me', [StudentAttendanceController::class, 'index'])->name('attendance.me');

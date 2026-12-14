@@ -5,6 +5,7 @@ import {
     ClipboardList,
     ClipboardCheck,
     FileText,
+    History,
     LayoutGrid,
     QrCode,
     ScanLine,
@@ -57,6 +58,7 @@ const studentNavItems: NavItem[] = [
     homeNavItem,
     { title: 'Scan QR', href: student.scan(), icon: ScanLine },
     { title: 'Ajukan Izin', href: student.permission(), icon: FileText },
+    { title: 'Riwayat Kehadiran', href: student.history(), icon: History },
 ];
 
 const adminNavItems: NavItem[] = [
