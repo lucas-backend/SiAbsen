@@ -427,11 +427,12 @@ Aturan untuk semua task:
 - **Jangan ubah**: payload `attendance.requests.store`.
 - **Bergantung pada**: TASK-01, TASK-02, TASK-06, TASK-11, TASK-15
 - **Kriteria selesai**:
-    - [ ] Dengan sistem bermode gelap, teks pilihan sesi terbaca.
-    - [ ] Dua sesi di hari yang sama bisa dibedakan.
-    - [ ] Mengirim tanpa alasan memunculkan error di bawah field alasan dan pilihan sesi tetap tersimpan.
-    - [ ] Pengajuan baru langsung muncul berstatus "Menunggu".
+    - [ ] Dengan sistem bermode gelap, teks pilihan sesi terbaca. _(perlu dicek manual di browser)_
+    - [x] Dua sesi di hari yang sama bisa dibedakan.
+    - [ ] Mengirim tanpa alasan memunculkan error di bawah field alasan dan pilihan sesi tetap tersimpan. _(perlu dicek manual di browser)_
+    - [ ] Pengajuan baru langsung muncul berstatus "Menunggu". _(perlu dicek manual di browser)_
 - **Estimasi**: L
+- **Catatan eksekusi**: Kartu nama/email di atas form dihapus karena nama sudah ada di header. Daftar sesi dimuat ulang bila server menolak session_id.
 
 ### TASK-17: Halaman persetujuan izin
 

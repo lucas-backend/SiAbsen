@@ -43,6 +43,18 @@ export function formatLongDate(value: DateValue): string {
     );
 }
 
+/** Contoh: "Senin, 5 Jan 2026". */
+export function formatWeekdayDate(value: DateValue): string {
+    return (
+        toDate(value)?.toLocaleDateString(LOCALE, {
+            weekday: 'long',
+            day: 'numeric',
+            month: 'short',
+            year: 'numeric',
+        }) ?? '-'
+    );
+}
+
 /** Contoh: "07.30". */
 export function formatClock(value: DateValue): string {
     return (
