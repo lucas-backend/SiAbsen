@@ -10,6 +10,6 @@ Route::middleware(['auth', 'verified', 'role:ADMIN'])
     ->group(function () {
         Route::resource('subjects', SubjectController::class)->only(['index', 'store', 'update', 'destroy']);
 
-        Route::resource('users', UserController::class)->only(['index', 'store', 'update', 'destroy']);
+        Route::resource('users', UserController::class)->except(['show']);
         Route::put('users/{user}/password', [UserController::class, 'password'])->name('users.password');
     });

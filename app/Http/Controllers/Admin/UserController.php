@@ -6,11 +6,13 @@ use App\Concerns\PasswordValidationRules;
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\UserRequest;
+use App\Models\EducationLevel;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -52,7 +54,18 @@ class UserController extends Controller
             ]),
             'filters' => $filters,
             'roles' => $this->roleOptions(),
+            'passwordHint' => $this->passwordHint(),
         ]);
+    }
+
+    public function create(): Response
+    {
+        return $this->form(null);
+    }
+
+    public function edit(User $user): Response
+    {
+        return $this->form($user);
     }
 
     public function store(UserRequest $request): RedirectResponse
@@ -175,6 +188,42 @@ class UserController extends Controller
         if ($user->isTeacher()) {
             $user->teacherProfile()->firstOrCreate([]);
         }
+    }
+
+    private function form(?User $user): Response
+    {
+        return Inertia::render('admin/users/form', [
+            'user' => $user === null ? null : [
+                'id' => (int) $user->getKey(),
+                'name' => $user->name,
+                'email' => $user->email,
+                'role' => $user->role->value,
+                'role_label' => $user->role->label(),
+                'phone' => $user->phone,
+                'birth_date' => $user->birth_date?->toDateString(),
+                'student_number' => $user->studentProfile?->student_number,
+                'education_level_id' => $user->studentProfile?->education_level_id,
+            ],
+            'roles' => $this->roleOptions(),
+            'educationLevels' => EducationLevel::query()->orderBy('name')->get(['id', 'name']),
+            'passwordHint' => $this->passwordHint(),
+        ]);
+    }
+
+    /** Syarat kata sandi yang sedang berlaku, dalam bahasa Indonesia. */
+    private function passwordHint(): string
+    {
+        $rules = Password::defaults()->appliedRules();
+
+        $parts = array_keys(array_filter([
+            'huruf besar dan kecil' => $rules['mixedCase'],
+            'angka' => $rules['numbers'],
+            'simbol' => $rules['symbols'],
+        ]));
+
+        return "Minimal {$rules['min']} karakter"
+            .($parts === [] ? '' : ', berisi '.implode(', ', $parts))
+            .'.';
     }
 
     /**

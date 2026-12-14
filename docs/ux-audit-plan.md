@@ -548,10 +548,11 @@ Aturan untuk semua task:
 - **Jangan ubah**: controller dari TASK-21, kecuali menambah prop yang kurang.
 - **Bergantung pada**: TASK-21
 - **Kriteria selesai**:
-    - [ ] Admin bisa mencari siswa berdasarkan NIS dan mereset kata sandinya dalam maksimal 4 ketukan.
-    - [ ] Saat validasi gagal, semua isian selain kata sandi tetap ada.
-    - [ ] Tidak ada scroll horizontal halaman pada lebar 360px.
+    - [ ] Admin bisa mencari siswa berdasarkan NIS dan mereset kata sandinya dalam maksimal 4 ketukan. _(perlu dicek manual di browser)_
+    - [ ] Saat validasi gagal, semua isian selain kata sandi tetap ada. _(perlu dicek manual di browser)_
+    - [ ] Tidak ada scroll horizontal halaman pada lebar 360px. _(perlu dicek manual di browser)_
 - **Estimasi**: L
+- **Catatan eksekusi**: Controller TASK-21 ditambah create/edit (merender halaman form), route keduanya, dan prop passwordHint yang diturunkan dari Password::defaults().
 
 ### TASK-23: Kelola jenjang dan kelas
 

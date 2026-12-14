@@ -168,8 +168,6 @@ test('the user list can be searched by student number and filtered by role', fun
     StudentProfile::factory()->create(['user_id' => $student->id, 'student_number' => 'NIS-777']);
     User::factory()->teacher()->create();
 
-    $this->withoutVite();
-
     $this->actingAs($this->admin)
         ->get(route('admin.users.index', ['q' => 'nis-777']))
         ->assertInertia(fn (Assert $page) => $page
@@ -194,3 +192,27 @@ test('teachers and students are refused on the user routes', function (string $r
     $this->actingAs($actor)->put(route('admin.users.password', $target), [])->assertForbidden();
     $this->actingAs($actor)->delete(route('admin.users.destroy', $target))->assertForbidden();
 })->with(['teacher', 'student']);
+
+test('the create and edit forms receive their options', function () {
+    $student = User::factory()->student()->create();
+    StudentProfile::factory()->create([
+        'user_id' => $student->id,
+        'student_number' => 'B-9',
+        'education_level_id' => $this->level->id,
+    ]);
+
+    $this->actingAs($this->admin)
+        ->get(route('admin.users.create'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('admin/users/form')
+            ->where('user', null)
+            ->has('roles', 3)
+            ->has('educationLevels')
+            ->where('passwordHint', 'Minimal 8 karakter.'));
+
+    $this->actingAs($this->admin)
+        ->get(route('admin.users.edit', $student))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('user.student_number', 'B-9')
+            ->where('user.education_level_id', $this->level->id));
+});

@@ -7,6 +7,7 @@ import {
     QrCode,
     ScanLine,
     Table2,
+    Users,
 } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavMain } from '@/components/nav-main';
@@ -22,6 +23,7 @@ import {
 } from '@/components/ui/sidebar';
 import { dashboard } from '@/routes';
 import subjects from '@/routes/admin/subjects';
+import users from '@/routes/admin/users';
 import attendance from '@/routes/attendance';
 import reports from '@/routes/reports';
 import student from '@/routes/student';
@@ -52,6 +54,7 @@ const studentNavItems: NavItem[] = [
 ];
 
 const adminNavItems: NavItem[] = [
+    { title: 'Pengguna', href: users.index(), icon: Users },
     { title: 'Mata Pelajaran', href: subjects.index(), icon: BookOpen },
 ];
 
