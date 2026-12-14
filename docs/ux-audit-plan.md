@@ -818,3 +818,56 @@ Diambil dari pola yang sudah ada di project. Item bertanda _(baru)_ dibuat di Fa
 | **Monitor lewat WebSocket**                        | Polling 5 detik cukup untuk skala sekarang; tidak perlu infrastruktur tambahan.                                                                                                                          |
 | **Menulis ulang agregasi rekap di SQL**            | Pagination dan periode default sudah mengurangi dampak bagi pengguna. Kerjakan bila rentang 30 hari masih terasa lambat.                                                                                 |
 | **Mode gelap penuh di halaman mobile**             | Desainnya memang terang. TASK-01 menjaganya tetap terbaca tanpa merancang ulang.                                                                                                                         |
+
+---
+
+## 6. Catatan eksekusi
+
+### Status per 14 Desember 2026
+
+| Task             | Status                                         |
+| ---------------- | ---------------------------------------------- |
+| TASK-01 s/d 31   | Selesai, satu commit per task di `ux-overhaul` |
+| TASK-32, TASK-33 | Belum dikerjakan                               |
+| Laporan akhir    | Belum ditulis (`docs/ux-final-report.md`)      |
+| Task BLOCKED     | Tidak ada                                      |
+
+Hasil pengecekan terakhir (setelah TASK-31): Pint lulus, `types:check` lulus, `npm run check`
+lulus, build lulus, `php artisan test` 136 lulus dan 8 dilewati, PHPStan 1 error.
+
+Kriteria yang masih kosong di atas dan bertanda _(perlu dicek manual di browser)_ belum diuji di
+browser. Itu sumber daftar "Perlu dicek manual" untuk laporan akhir.
+
+### Baseline sebelum perubahan
+
+- `php artisan test`: 5 gagal karena manifest Vite belum ada. Setelah build: 62 lulus, 8 dilewati.
+- `npm run types:check` dan Pint lulus. `npm run check` gagal hanya karena format 5 berkas
+  non-kode.
+- PHPStan: 1 error di `database/seeders/DatabaseSeeder.php:25` (`nullsafe.neverNull`). Error ini
+  sudah ada sejak sebelum pekerjaan UX dan belum diperbaiki.
+
+### Penyiapan
+
+- `compose.yaml` mendapat service `dev` (profile `dev`, source di-mount) karena host tidak punya
+  PHP maupun Node.
+- `CLAUDE.md` dan `.claude/settings.json` ada di mesin lokal tetapi diabaikan git.
+- `vp fmt` memformat ulang `compose.yaml`, `compose.dev.yaml`, `README.md`, dan dokumen ini.
+- `.env` lokal hanya diubah pada baris `APP_LOCALE=id` (TASK-03).
+
+### Penyimpangan dan hal yang perlu diketahui
+
+Rincian per task ada di baris "Catatan eksekusi" masing-masing.
+
+- Service `app` memakai image produksi, jadi perubahan baru terlihat setelah
+  `docker compose up -d --build`.
+- Test hanya dijalankan di SQLite; CI juga menjalankan PostgreSQL.
+- Project belum punya test runner frontend.
+- Teks pemindai menyuruh siswa minta guru mencatat kehadiran (mengikuti rencana), padahal fitur
+  catat manual belum ada.
+- TASK-13: waktu sesi dikonversi ke zona waktu aplikasi.
+- TASK-14: ada kelompok tambahan "Mendatang".
+- TASK-24: penempatan kelas tahun ajaran sebelumnya tetap aktif; admin harus mengeluarkannya saat
+  kenaikan kelas.
+- TASK-25: server belum menolak pembukaan sesi untuk penugasan nonaktif lewat permintaan langsung.
+- TASK-26: kolom Waktu Absen di CSV berisi "-" bila tidak ada waktu.
+- Dua error PHPStan yang muncul dari TASK-04 dan TASK-12 sudah diperbaiki setelah TASK-31.
