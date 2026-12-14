@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\AttendanceStatus;
 use App\Enums\LocationStatus;
+use Carbon\CarbonImmutable;
 use Database\Factories\AttendanceRecordFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -67,5 +68,16 @@ class AttendanceRecord extends Model
     public function student(): BelongsTo
     {
         return $this->belongsTo(User::class, 'student_id');
+    }
+
+    /**
+     * Waktu siswa hadir. Izin/Sakit tidak punya waktu hadir, walau kolom
+     * `scanned_at` tetap terisi karena wajib.
+     */
+    public function attendedAt(): ?CarbonImmutable
+    {
+        return in_array($this->status, [AttendanceStatus::Izin, AttendanceStatus::Sakit], true)
+            ? null
+            : $this->scanned_at->toImmutable();
     }
 }

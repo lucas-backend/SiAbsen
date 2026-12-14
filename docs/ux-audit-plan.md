@@ -620,9 +620,10 @@ Aturan untuk semua task:
 - **Jangan ubah**: rumus `persentase_kehadiran`; isi tabel.
 - **Bergantung pada**: TASK-11, TASK-18
 - **Kriteria selesai**:
-    - [ ] Test: sesi yang sedang berlangsung tidak menambah `tidak_hadir`; setelah berakhir, menambah.
-    - [ ] Baris Izin menampilkan "-" di kolom Waktu, juga di CSV.
+    - [x] Test: sesi yang sedang berlangsung tidak menambah `tidak_hadir`; setelah berakhir, menambah.
+    - [x] Baris Izin menampilkan "-" di kolom Waktu, juga di CSV.
 - **Estimasi**: M
+- **Catatan eksekusi**: AttendanceRecord::attendedAt() dipakai ketiga tempat. Kolom "Waktu Absen" di CSV kini berisi "-" untuk baris tanpa waktu (termasuk Tidak Hadir), sesuai kriteria; kolom lain tidak berubah.
 
 ### TASK-27: Form buka sesi dan monitor guru
 

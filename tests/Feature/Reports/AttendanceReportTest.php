@@ -309,3 +309,46 @@ test('the exported csv keeps sessions in chronological order', function () {
 
     expect(strpos($csv, '2026-02-10'))->toBeLessThan(strpos($csv, '2026-02-11'));
 });
+
+test('an ongoing session only counts students who already attended', function () {
+    $scenario = reportScenario();
+
+    // Skenario: 2026-02-10 07:00-09:00, dua dari tiga siswa sudah absen.
+    $this->travelTo('2026-02-10 08:00:00');
+
+    $data = fn () => $this->actingAs($scenario['teacher'])->getJson(route('reports.data'))->assertOk();
+
+    $data()
+        ->assertJsonPath('data.summary.tidak_hadir', 0)
+        ->assertJsonPath('data.summary.total', 2);
+
+    $this->travelTo('2026-02-10 09:00:01');
+
+    $data()
+        ->assertJsonPath('data.summary.tidak_hadir', 1)
+        ->assertJsonPath('data.summary.total', 3);
+});
+
+test('izin and sakit rows carry no scan time, in the data and the csv', function () {
+    $scenario = reportScenario();
+
+    AttendanceRecord::factory()->create([
+        'session_id' => $scenario['session']->id,
+        'student_id' => $scenario['students'][2]->id,
+        'status' => AttendanceStatus::Izin,
+        'scanned_at' => '2026-02-11 10:11:12', 'late_minutes' => null,
+    ]);
+
+    $query = ['status' => AttendanceStatus::Izin->value];
+
+    $this->actingAs($scenario['teacher'])
+        ->getJson(route('reports.data', $query))
+        ->assertJsonPath('data.rows.0.scanned_at', null);
+
+    $csv = $this->actingAs($scenario['teacher'])
+        ->get(route('reports.export', $query))
+        ->streamedContent();
+
+    expect($csv)->toContain('Izin,,-,')
+        ->and($csv)->not->toContain('2026-02-11');
+});

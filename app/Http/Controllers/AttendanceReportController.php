@@ -132,7 +132,7 @@ class AttendanceReportController extends Controller
                     $this->csvValue($row['student_name'] ?? null),
                     $this->csvValue($row['status_label'] ?? null),
                     $this->csvValue($row['late_minutes'] ?? null),
-                    $this->csvValue($row['scanned_at'] ?? null),
+                    $this->csvValue($row['scanned_at'] ?? '-'),
                     $this->csvValue($row['location_label'] ?? null),
                     $this->csvValue($row['distance_meters'] ?? null),
                     $this->csvValue($row['latitude'] ?? null),

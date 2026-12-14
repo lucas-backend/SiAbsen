@@ -286,3 +286,21 @@ test('status counts cover every visible request regardless of the status filter'
         ->assertJsonPath('meta.counts.APPROVED', 1)
         ->assertJsonPath('meta.counts.REJECTED', 2);
 });
+
+test('an approved request is shown without a scan time in the monitor and history', function () {
+    ['teacher' => $teacher, 'student' => $student, 'session' => $session] = attendanceRequestFixture();
+
+    $this->actingAs($teacher)->patchJson(route('attendance.requests.review', makeAttendanceRequest($session, $student)), [
+        'status' => AttendanceRequestStatus::Approved->value,
+    ])->assertOk();
+
+    $this->actingAs($teacher)
+        ->getJson(route('attendance.sessions.show', $session))
+        ->assertJsonPath('data.participants.0.status', AttendanceStatus::Izin->value)
+        ->assertJsonPath('data.participants.0.scanned_at', null);
+
+    $this->actingAs($student)
+        ->getJson(route('attendance.me'))
+        ->assertJsonPath('data.0.status', AttendanceStatus::Izin->value)
+        ->assertJsonPath('data.0.scanned_at', null);
+});

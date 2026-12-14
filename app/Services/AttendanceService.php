@@ -299,7 +299,7 @@ class AttendanceService
                     'student_number' => $student->studentProfile?->student_number,
                     'status' => $status->value,
                     'late_minutes' => $record instanceof AttendanceRecord ? $record->late_minutes : null,
-                    'scanned_at' => $record instanceof AttendanceRecord ? $record->scanned_at->toIso8601String() : null,
+                    'scanned_at' => $record instanceof AttendanceRecord ? $record->attendedAt()?->toIso8601String() : null,
                     'location_status' => $record instanceof AttendanceRecord ? $record->location_status?->value : null,
                     'distance_meters' => $record instanceof AttendanceRecord ? $record->distance_meters : null,
                 ];
@@ -340,7 +340,7 @@ class AttendanceService
                     'scan_opens_at' => $this->scanOpensAt($session)->toIso8601String(),
                     'status' => $status->value,
                     'late_minutes' => $record instanceof AttendanceRecord ? $record->late_minutes : null,
-                    'scanned_at' => $record instanceof AttendanceRecord ? $record->scanned_at->toIso8601String() : null,
+                    'scanned_at' => $record instanceof AttendanceRecord ? $record->attendedAt()?->toIso8601String() : null,
                     'location_status' => $record instanceof AttendanceRecord ? $record->location_status?->value : null,
                     'distance_meters' => $record instanceof AttendanceRecord ? $record->distance_meters : null,
                 ];

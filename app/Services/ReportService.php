@@ -78,6 +78,13 @@ class ReportService
                 }
 
                 $record = $records->get($student->getKey());
+
+                // Selama sesi belum berakhir, siswa yang belum absen belum bisa
+                // disebut tidak hadir.
+                if (! $record instanceof AttendanceRecord && $session->end_at->isFuture()) {
+                    continue;
+                }
+
                 $status = $record instanceof AttendanceRecord ? $record->status : AttendanceStatus::TidakHadir;
 
                 if (isset($filters['status']) && $status->value !== $filters['status']) {
@@ -223,7 +230,7 @@ class ReportService
             'status' => $status->value,
             'status_label' => $status->label(),
             'late_minutes' => $record?->late_minutes,
-            'scanned_at' => $record?->scanned_at?->toIso8601String(),
+            'scanned_at' => $record?->attendedAt()?->toIso8601String(),
             'location_status' => $locationStatus?->value,
             'location_label' => $locationStatus?->label(),
             'distance_meters' => $record?->distance_meters,
