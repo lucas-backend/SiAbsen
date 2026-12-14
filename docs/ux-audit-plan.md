@@ -489,10 +489,11 @@ Aturan untuk semua task:
 - **Jangan ubah**: urutan filter bertingkat dan aturan reset di `updateFilter`.
 - **Bergantung pada**: TASK-01, TASK-02, TASK-05, TASK-18
 - **Kriteria selesai**:
-    - [ ] Refresh halaman mempertahankan filter dan halaman.
-    - [ ] Rentang tanggal terbalik menampilkan pesan spesifik di dekat field.
-    - [ ] Mengganti filter cepat berturut-turut selalu berakhir dengan data filter terakhir.
+    - [ ] Refresh halaman mempertahankan filter dan halaman. _(perlu dicek manual di browser)_
+    - [ ] Rentang tanggal terbalik menampilkan pesan spesifik di dekat field. _(perlu dicek manual di browser)_
+    - [ ] Mengganti filter cepat berturut-turut selalu berakhir dengan data filter terakhir. _(perlu dicek manual di browser)_
 - **Estimasi**: L
+- **Catatan eksekusi**: Langsung memakai router.replace (client-side visit) alih-alih history.replaceState, supaya URL dan props filter di riwayat Inertia tetap selaras; perlu dibuktikan di browser. "Atur Ulang Filter" memuat ulang halaman rekap sehingga kembali ke periode 30 hari.
 
 ### TASK-20: Fondasi area admin dan CRUD mata pelajaran
 
