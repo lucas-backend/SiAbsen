@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Form, Head, router } from '@inertiajs/react';
+import { Form, Head, Link, router } from '@inertiajs/react';
 import { Layers, MapPin, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import EducationLevelController from '@/actions/App/Http/Controllers/Admin/EducationLevelController';
 import SchoolClassController from '@/actions/App/Http/Controllers/Admin/SchoolClassController';
@@ -371,7 +371,12 @@ export default function AdminClasses({
                                 {classes.data.map((item) => (
                                     <tr key={item.id}>
                                         <td className="px-4 py-3 font-medium">
-                                            {item.name}
+                                            <Link
+                                                href={classRoutes.show(item.id)}
+                                                className="text-brand inline-flex min-h-11 items-center underline"
+                                            >
+                                                {item.name}
+                                            </Link>
                                         </td>
                                         <td className="px-4 py-3">
                                             {item.education_level_name ?? '-'}

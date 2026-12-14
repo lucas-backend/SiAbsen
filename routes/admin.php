@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\ClassStudentController;
 use App\Http\Controllers\Admin\EducationLevelController;
 use App\Http\Controllers\Admin\SchoolClassController;
 use App\Http\Controllers\Admin\SubjectController;
@@ -15,6 +16,10 @@ Route::middleware(['auth', 'verified', 'role:ADMIN'])
         Route::resource('classes', SchoolClassController::class)
             ->parameters(['classes' => 'schoolClass'])
             ->only(['index', 'store', 'update', 'destroy']);
+        Route::get('classes/{schoolClass}', [ClassStudentController::class, 'show'])->name('classes.show');
+        Route::post('classes/{schoolClass}/students', [ClassStudentController::class, 'store'])->name('classes.students.store');
+        Route::delete('classes/{schoolClass}/students/{classStudent}', [ClassStudentController::class, 'destroy'])->name('classes.students.destroy');
+
         Route::resource('education-levels', EducationLevelController::class)->only(['store', 'update', 'destroy']);
 
         Route::resource('users', UserController::class)->except(['show']);

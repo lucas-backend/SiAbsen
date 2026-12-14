@@ -584,9 +584,10 @@ Aturan untuk semua task:
 - **Jangan ubah**: index unik di migration.
 - **Bergantung pada**: TASK-21, TASK-23
 - **Kriteria selesai**:
-    - [ ] Siswa yang baru ditempatkan bisa langsung scan di kelas itu.
-    - [ ] Test: pemindahan menyisakan tepat satu penempatan aktif per tahun ajaran.
+    - [x] Siswa yang baru ditempatkan bisa langsung scan di kelas itu.
+    - [x] Test: pemindahan menyisakan tepat satu penempatan aktif per tahun ajaran.
 - **Estimasi**: L
+- **Catatan eksekusi**: Baris lama tanpa tahun ajaran dianggap berlaku untuk tahun mana pun. Penempatan aktif di tahun ajaran lain tidak diubah (sesuai rencana), sehingga saat kenaikan kelas admin perlu mengeluarkan siswa dari kelas tahun lalu. Daftar kandidat dibatasi 20 hasil; pilihan bertahan antar pencarian.
 
 ### TASK-25: Penugasan guru dan lokasi sekolah
 

@@ -161,6 +161,7 @@ return [
     'custom' => [],
 
     'attributes' => [
+        'academic_year' => 'tahun ajaran',
         'assignment_id' => 'mata pelajaran',
         'birth_date' => 'tanggal lahir',
         'current_password' => 'kata sandi saat ini',
@@ -180,6 +181,8 @@ return [
         'role' => 'peran',
         'session_id' => 'sesi absensi',
         'start_at' => 'waktu mulai',
+        'student_ids' => 'siswa',
+        'student_ids.*' => 'siswa',
         'student_number' => 'NIS',
     ],
 

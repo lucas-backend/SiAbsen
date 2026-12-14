@@ -47,3 +47,18 @@ export type AdminClass = {
     radius_meters: number | null;
     students_count: number;
 };
+
+export type AdminClassMember = {
+    id: number;
+    student_id: number;
+    name: string;
+    student_number: string | null;
+    academic_year: string | null;
+};
+
+export type AdminClassCandidate = {
+    id: number;
+    name: string;
+    student_number: string | null;
+    placements: { class_name: string; academic_year: string | null }[];
+};
