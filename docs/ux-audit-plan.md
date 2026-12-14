@@ -245,9 +245,9 @@ Aturan untuk semua task:
 - **Jangan ubah**: nama route; `components/ui/sidebar.tsx`.
 - **Bergantung pada**: -
 - **Kriteria selesai**:
-    - [ ] Dari `/reports`, guru bisa ke Kelas & QR tanpa melewati dashboard.
-    - [ ] `/reports/search` menandai "Rekap Absensi" sebagai aktif.
-    - [ ] Tidak ada tautan GitHub di sidebar.
+    - [x] Dari `/reports`, guru bisa ke Kelas & QR tanpa melewati dashboard.
+    - [x] `/reports/search` menandai "Rekap Absensi" sebagai aktif.
+    - [x] Tidak ada tautan GitHub di sidebar.
 - **Estimasi**: S
 
 ### Fase 1: Kritis & Tinggi

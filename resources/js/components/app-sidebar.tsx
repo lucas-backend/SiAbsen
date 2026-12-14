@@ -1,7 +1,13 @@
 import { Link, usePage } from '@inertiajs/react';
-import { BookOpen, ClipboardCheck, FolderGit2, LayoutGrid } from 'lucide-react';
+import {
+    ClipboardCheck,
+    FileText,
+    LayoutGrid,
+    QrCode,
+    ScanLine,
+    Table2,
+} from 'lucide-react';
 import AppLogo from '@/components/app-logo';
-import { NavFooter } from '@/components/nav-footer';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
 import {
@@ -13,35 +19,34 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
-import attendance from '@/routes/attendance';
 import { dashboard } from '@/routes';
+import attendance from '@/routes/attendance';
+import reports from '@/routes/reports';
+import student from '@/routes/student';
+import teacher from '@/routes/teacher';
 import type { Auth, NavItem } from '@/types';
 
-const mainNavItems: NavItem[] = [
+const homeNavItem: NavItem = {
+    title: 'Beranda',
+    href: dashboard(),
+    icon: LayoutGrid,
+};
+
+const staffNavItems: NavItem[] = [
+    homeNavItem,
+    { title: 'Kelas & QR', href: teacher.class(), icon: QrCode },
+    { title: 'Rekap Absensi', href: reports.index(), icon: Table2 },
     {
-        title: 'Dashboard',
-        href: dashboard(),
-        icon: LayoutGrid,
+        title: 'Persetujuan Izin',
+        href: attendance.requests.review.page(),
+        icon: ClipboardCheck,
     },
 ];
 
-const reviewNavItem: NavItem = {
-    title: 'Persetujuan Izin',
-    href: attendance.requests.review.page(),
-    icon: ClipboardCheck,
-};
-
-const footerNavItems: NavItem[] = [
-    {
-        title: 'Repository',
-        href: 'https://github.com/lucas-backend/SiAbsen',
-        icon: FolderGit2,
-    },
-    {
-        title: 'Documentation',
-        href: 'https://github.com/lucas-backend/SiAbsen#readme',
-        icon: BookOpen,
-    },
+const studentNavItems: NavItem[] = [
+    homeNavItem,
+    { title: 'Scan QR', href: student.scan(), icon: ScanLine },
+    { title: 'Ajukan Izin', href: student.permission(), icon: FileText },
 ];
 
 export function AppSidebar() {
@@ -49,8 +54,8 @@ export function AppSidebar() {
     const role = auth?.user?.role;
     const items =
         role === 'TEACHER' || role === 'ADMIN'
-            ? [...mainNavItems, reviewNavItem]
-            : mainNavItems;
+            ? staffNavItems
+            : studentNavItems;
 
     return (
         <Sidebar collapsible="icon" variant="inset">
@@ -71,7 +76,6 @@ export function AppSidebar() {
             </SidebarContent>
 
             <SidebarFooter>
-                <NavFooter items={footerNavItems} className="mt-auto" />
                 <NavUser />
             </SidebarFooter>
         </Sidebar>
