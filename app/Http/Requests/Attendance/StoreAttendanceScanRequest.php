@@ -12,7 +12,8 @@ class StoreAttendanceScanRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return $this->user() !== null && ($this->user()->isStudent() || $this->user()->isAdmin());
+        // Hanya siswa: admin tidak boleh membuat catatan kehadiran atas namanya sendiri.
+        return $this->user()?->isStudent() === true;
     }
 
     /**

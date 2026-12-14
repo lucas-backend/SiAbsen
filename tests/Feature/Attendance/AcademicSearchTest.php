@@ -86,3 +86,26 @@ test('a student can not access academic search', function () {
         ->getJson(route('academic.search'))
         ->assertForbidden();
 });
+
+test('academic search filters the students of a class by name', function () {
+    $teacher = User::factory()->teacher()->create();
+    $class = SchoolClass::factory()->create();
+
+    TeacherAssignment::factory()->create([
+        'teacher_id' => $teacher->id,
+        'class_id' => $class->id,
+    ]);
+
+    foreach (['Siswa 1', 'Budi Santoso'] as $name) {
+        ClassStudent::factory()->create([
+            'class_id' => $class->id,
+            'student_id' => User::factory()->student()->create(['name' => $name])->id,
+        ]);
+    }
+
+    $this->actingAs($teacher)
+        ->getJson(route('academic.search', ['class_id' => $class->id, 'q' => 'siswa 1']))
+        ->assertOk()
+        ->assertJsonCount(1, 'data')
+        ->assertJsonPath('data.0.name', 'Siswa 1');
+});

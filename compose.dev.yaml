@@ -1,0 +1,7 @@
+# Override untuk development. JANGAN dipakai di server sekolah.
+#   docker compose -f compose.yaml -f compose.dev.yaml up -d --build --wait
+services:
+    app:
+        environment:
+            APP_ENV: local
+            ATTENDANCE_BYPASS_LOCATION: 'true'

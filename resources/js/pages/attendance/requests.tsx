@@ -2,13 +2,22 @@ import { useCallback, useEffect, useState } from 'react';
 import { Head } from '@inertiajs/react';
 import { Check, Loader2, X } from 'lucide-react';
 import { toast } from 'sonner';
-import { Badge } from '@/components/ui/badge';
+import ConfirmDialog from '@/components/confirm-dialog';
+import StatusBadge from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
 import { ApiError, apiRequest } from '@/lib/api';
+import {
+    attendanceStatusMeta,
+    requestStatusMeta,
+} from '@/lib/attendance-status';
+import { formatRange, formatWeekdayDate } from '@/lib/format';
+import { cn } from '@/lib/utils';
 import attendance from '@/routes/attendance';
 import type { AttendanceRequestItem, AttendanceRequestStatus } from '@/types';
 
 type StatusFilter = 'ALL' | AttendanceRequestStatus;
+type Decision = 'APPROVED' | 'REJECTED';
+type StatusCounts = Record<AttendanceRequestStatus, number>;
 
 const FILTERS: { key: StatusFilter; label: string }[] = [
     { key: 'ALL', label: 'Semua' },
@@ -17,36 +26,30 @@ const FILTERS: { key: StatusFilter; label: string }[] = [
     { key: 'REJECTED', label: 'Ditolak' },
 ];
 
-function formatDate(value: string | null): string {
-    if (!value) {
-        return '-';
-    }
-
-    return new Date(value).toLocaleDateString('id-ID', {
-        weekday: 'long',
-        day: 'numeric',
-        month: 'long',
-        year: 'numeric',
-    });
-}
-
-function requestBadge(status: AttendanceRequestStatus): string {
-    switch (status) {
-        case 'APPROVED':
-            return 'bg-emerald-100 text-emerald-700';
-        case 'REJECTED':
-            return 'bg-rose-100 text-rose-700';
-        default:
-            return 'bg-amber-100 text-amber-700';
-    }
+function sessionDetails(item: AttendanceRequestItem): string {
+    return [
+        item.class_name ?? '-',
+        item.subject_name ?? '-',
+        formatWeekdayDate(item.session_date),
+        formatRange(item.start_at, item.end_at),
+    ].join(' · ');
 }
 
 export default function AttendanceRequestsPage() {
     const [requests, setRequests] = useState<AttendanceRequestItem[]>([]);
+    const [counts, setCounts] = useState<StatusCounts>({
+        PENDING: 0,
+        APPROVED: 0,
+        REJECTED: 0,
+    });
     const [filter, setFilter] = useState<StatusFilter>('PENDING');
     const [isLoading, setIsLoading] = useState(true);
-    const [reviewingId, setReviewingId] = useState<number | null>(null);
     const [error, setError] = useState<string | null>(null);
+    const [decision, setDecision] = useState<{
+        item: AttendanceRequestItem;
+        status: Decision;
+    } | null>(null);
+    const [isReviewing, setIsReviewing] = useState(false);
 
     const load = useCallback(async () => {
         setIsLoading(true);
@@ -54,6 +57,7 @@ export default function AttendanceRequestsPage() {
         try {
             const response = await apiRequest<{
                 data: AttendanceRequestItem[];
+                meta: { counts: StatusCounts };
             }>(
                 attendance.requests.index.url({
                     query: filter === 'ALL' ? {} : { status: filter },
@@ -61,9 +65,14 @@ export default function AttendanceRequestsPage() {
             );
 
             setRequests(response.data);
+            setCounts(response.meta.counts);
             setError(null);
-        } catch {
-            setError('Gagal memuat daftar pengajuan izin.');
+        } catch (requestError) {
+            setError(
+                requestError instanceof ApiError
+                    ? requestError.message
+                    : 'Gagal memuat daftar pengajuan izin.',
+            );
         } finally {
             setIsLoading(false);
         }
@@ -73,11 +82,14 @@ export default function AttendanceRequestsPage() {
         void load();
     }, [load]);
 
-    const handleReview = async (
-        item: AttendanceRequestItem,
-        status: 'APPROVED' | 'REJECTED',
-    ) => {
-        setReviewingId(item.id);
+    const handleReview = async () => {
+        if (!decision) {
+            return;
+        }
+
+        const { item, status } = decision;
+
+        setIsReviewing(true);
 
         try {
             const response = await apiRequest<{ data: AttendanceRequestItem }>(
@@ -92,14 +104,15 @@ export default function AttendanceRequestsPage() {
                     request.id === item.id ? response.data : request,
                 );
 
-                if (filter === 'PENDING') {
-                    return updated.filter(
-                        (request) => request.status === 'PENDING',
-                    );
-                }
-
-                return updated;
+                return filter === 'PENDING'
+                    ? updated.filter((request) => request.status === 'PENDING')
+                    : updated;
             });
+            setCounts((previous) => ({
+                ...previous,
+                PENDING: Math.max(0, previous.PENDING - 1),
+                [status]: previous[status] + 1,
+            }));
 
             toast.success(
                 status === 'APPROVED'
@@ -107,40 +120,46 @@ export default function AttendanceRequestsPage() {
                     : 'Pengajuan ditolak.',
             );
         } catch (requestError) {
-            const message =
+            toast.error(
                 requestError instanceof ApiError
-                    ? (requestError.firstError('status') ??
-                      requestError.message)
-                    : 'Gagal meninjau pengajuan.';
+                    ? requestError.message
+                    : 'Gagal meninjau pengajuan.',
+            );
 
-            toast.error(message);
+            // Mungkin sudah ditinjau orang lain; ambil keadaan terbaru.
+            void load();
         } finally {
-            setReviewingId(null);
+            setIsReviewing(false);
+            setDecision(null);
         }
     };
 
-    const counts = {
-        ALL: requests.length,
-        PENDING: requests.filter((request) => request.status === 'PENDING')
-            .length,
-        APPROVED: requests.filter((request) => request.status === 'APPROVED')
-            .length,
-        REJECTED: requests.filter((request) => request.status === 'REJECTED')
-            .length,
-    };
+    const countFor = (key: StatusFilter) =>
+        key === 'ALL'
+            ? counts.PENDING + counts.APPROVED + counts.REJECTED
+            : counts[key];
+
+    const dialogDescription = decision
+        ? [
+              `${decision.item.student_name ?? 'Siswa'} · ${decision.item.requested_status_label} · ${decision.item.subject_name ?? '-'} · ${formatWeekdayDate(decision.item.session_date)}.`,
+              'Keputusan ini tidak bisa diubah.',
+              decision.status === 'APPROVED'
+                  ? `Status kehadiran siswa akan menjadi ${decision.item.requested_status_label}.`
+                  : 'Status kehadiran siswa tidak berubah.',
+          ].join(' ')
+        : '';
 
     return (
         <>
-            <Head title="Persetujuan Izin - SiAbsen" />
+            <Head title="Persetujuan Izin" />
 
             <div className="flex flex-1 flex-col gap-6 p-4 md:p-6">
                 <div>
-                    <h1 className="text-xl font-bold text-[#1E3A8A]">
+                    <h1 className="text-brand text-xl font-bold">
                         Persetujuan Izin & Sakit
                     </h1>
                     <p className="text-muted-foreground text-sm">
-                        Tinjau pengajuan izin/sakit siswa. Menyetujui pengajuan
-                        akan menulis status kehadiran IZIN/SAKIT.
+                        Tinjau pengajuan izin dan sakit dari siswa.
                     </p>
                 </div>
 
@@ -149,32 +168,47 @@ export default function AttendanceRequestsPage() {
                         <button
                             key={item.key}
                             type="button"
+                            aria-pressed={filter === item.key}
                             onClick={() => setFilter(item.key)}
-                            className={`flex items-center gap-2 rounded-full px-4 py-2 text-xs font-bold transition-colors ${
+                            className={cn(
+                                'flex min-h-11 items-center gap-2 rounded-full px-4 text-xs font-bold transition-colors',
                                 filter === item.key
-                                    ? 'bg-[#1E3A8A] text-white'
-                                    : 'border border-gray-300 text-gray-600 hover:bg-gray-50'
-                            }`}
+                                    ? 'bg-brand text-brand-foreground'
+                                    : 'border-input text-muted-foreground hover:bg-accent border',
+                            )}
                         >
                             {item.label}
-                            <span className="rounded-full bg-black/10 px-1.5 py-0.5 text-[10px]">
-                                {counts[item.key]}
+                            <span className="rounded-full bg-black/10 px-1.5 py-0.5 text-xs">
+                                {countFor(item.key)}
                             </span>
                         </button>
                     ))}
                 </div>
 
                 {isLoading ? (
-                    <div className="text-muted-foreground flex items-center justify-center gap-2 py-16 text-sm">
-                        <Loader2 className="animate-spin" /> Memuat pengajuan...
+                    <div
+                        role="status"
+                        className="text-muted-foreground flex items-center justify-center gap-2 py-16 text-sm"
+                    >
+                        <Loader2 className="animate-spin" aria-hidden="true" />{' '}
+                        Memuat pengajuan...
                     </div>
                 ) : error ? (
-                    <p className="py-16 text-center text-sm text-rose-600">
-                        {error}
-                    </p>
+                    <div role="alert" className="py-16 text-center text-sm">
+                        <p className="text-destructive">{error}</p>
+                        <Button
+                            variant="outline"
+                            className="mt-3 min-h-11"
+                            onClick={() => void load()}
+                        >
+                            Coba lagi
+                        </Button>
+                    </div>
                 ) : requests.length === 0 ? (
                     <p className="text-muted-foreground py-16 text-center text-sm">
-                        Tidak ada pengajuan untuk filter ini.
+                        {filter === 'PENDING'
+                            ? 'Tidak ada pengajuan yang perlu ditinjau.'
+                            : 'Tidak ada pengajuan untuk filter ini.'}
                     </p>
                 ) : (
                     <div className="space-y-3">
@@ -185,32 +219,23 @@ export default function AttendanceRequestsPage() {
                             >
                                 <div className="space-y-1">
                                     <div className="flex flex-wrap items-center gap-2">
-                                        <h2 className="font-bold text-gray-900">
+                                        <h2 className="text-foreground font-bold">
                                             {item.student_name ?? 'Siswa'}
                                         </h2>
-                                        <Badge
-                                            className={
-                                                item.requested_status === 'IZIN'
-                                                    ? 'bg-sky-100 text-sky-700'
-                                                    : 'bg-violet-100 text-violet-700'
-                                            }
-                                        >
-                                            {item.requested_status_label}
-                                        </Badge>
-                                        <Badge
-                                            className={requestBadge(
-                                                item.status,
+                                        <StatusBadge
+                                            {...attendanceStatusMeta(
+                                                item.requested_status,
                                             )}
-                                        >
-                                            {item.status_label}
-                                        </Badge>
+                                        />
+                                        <StatusBadge
+                                            {...requestStatusMeta(item.status)}
+                                        />
                                     </div>
                                     <p className="text-muted-foreground text-xs">
-                                        {item.class_name ?? '-'} ·{' '}
-                                        {formatDate(item.session_date)}
+                                        {sessionDetails(item)}
                                     </p>
                                     {item.reason && (
-                                        <p className="text-sm text-gray-700">
+                                        <p className="text-muted-foreground text-sm">
                                             {item.reason}
                                         </p>
                                     )}
@@ -225,26 +250,26 @@ export default function AttendanceRequestsPage() {
                                     <div className="flex gap-2">
                                         <Button
                                             variant="outline"
-                                            disabled={reviewingId === item.id}
+                                            className="min-h-11"
                                             onClick={() =>
-                                                void handleReview(
+                                                setDecision({
                                                     item,
-                                                    'REJECTED',
-                                                )
+                                                    status: 'REJECTED',
+                                                })
                                             }
                                         >
-                                            <X /> Tolak
+                                            <X aria-hidden="true" /> Tolak
                                         </Button>
                                         <Button
-                                            disabled={reviewingId === item.id}
+                                            className="min-h-11"
                                             onClick={() =>
-                                                void handleReview(
+                                                setDecision({
                                                     item,
-                                                    'APPROVED',
-                                                )
+                                                    status: 'APPROVED',
+                                                })
                                             }
                                         >
-                                            <Check /> Setujui
+                                            <Check aria-hidden="true" /> Setujui
                                         </Button>
                                     </div>
                                 )}
@@ -253,6 +278,36 @@ export default function AttendanceRequestsPage() {
                     </div>
                 )}
             </div>
+
+            <ConfirmDialog
+                open={decision !== null}
+                onOpenChange={(open) => {
+                    if (!open) {
+                        setDecision(null);
+                    }
+                }}
+                title={
+                    decision?.status === 'REJECTED'
+                        ? 'Tolak pengajuan?'
+                        : 'Setujui pengajuan?'
+                }
+                description={dialogDescription}
+                confirmLabel={
+                    decision?.status === 'REJECTED' ? 'Tolak' : 'Setujui'
+                }
+                destructive={decision?.status === 'REJECTED'}
+                processing={isReviewing}
+                onConfirm={() => void handleReview()}
+            />
         </>
     );
 }
+
+AttendanceRequestsPage.layout = {
+    breadcrumbs: [
+        {
+            title: 'Persetujuan Izin',
+            href: attendance.requests.review.page(),
+        },
+    ],
+};

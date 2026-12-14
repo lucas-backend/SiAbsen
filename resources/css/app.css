@@ -16,6 +16,14 @@
     --radius-lg: var(--radius);
     --radius-md: calc(var(--radius) - 2px);
     --radius-sm: calc(var(--radius) - 4px);
+}
+
+/* `inline` agar utility membaca variabel di elemen itu sendiri, bukan nilai
+   yang sudah dihitung di :root (diperlukan untuk area `.light`). */
+@theme inline {
+    --color-brand: var(--brand);
+    --color-brand-foreground: var(--brand-foreground);
+    --color-brand-surface: var(--brand-surface);
 
     --color-background: var(--background);
     --color-foreground: var(--foreground);
@@ -61,7 +69,13 @@
     --color-sidebar-ring: var(--sidebar-ring);
 }
 
-:root {
+:root,
+.light {
+    color-scheme: light;
+
+    --brand: #1e3a8a;
+    --brand-foreground: #ffffff;
+    --brand-surface: #254ba0;
     --background: oklch(1 0 0);
     --foreground: oklch(0.145 0 0);
     --card: oklch(1 0 0);
@@ -98,6 +112,9 @@
 }
 
 .dark {
+    --brand: #8ea8f0;
+    --brand-foreground: #0a0a0a;
+    --brand-surface: #1c3a82;
     --background: oklch(0.145 0 0);
     --foreground: oklch(0.985 0 0);
     --card: oklch(0.145 0 0);

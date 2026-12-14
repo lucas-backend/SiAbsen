@@ -21,6 +21,8 @@ export type AttendanceRecord = {
     longitude: number | null;
     distance_meters: number | null;
     location_status: LocationStatus | null;
+    /** `true` bila kehadiran sesi ini sudah tercatat sebelumnya. */
+    already_recorded: boolean;
 };
 
 export type AttendanceSession = {
@@ -28,9 +30,11 @@ export type AttendanceSession = {
     assignment_id: number;
     class_id: number;
     class_name: string | null;
+    subject_name: string | null;
     session_date: string;
     start_at: string;
     end_at: string;
+    scan_opens_at: string;
     qr_payload: string;
     created_by: number;
     latitude: number | null;
@@ -58,9 +62,12 @@ export type TeacherAssignmentOption = {
 
 export type StudentAttendanceHistoryItem = {
     session_id: number;
+    class_name: string | null;
+    subject_name: string | null;
     session_date: string;
     start_at: string;
     end_at: string;
+    scan_opens_at: string;
     status: AttendanceRecordStatus;
     late_minutes: number | null;
     scanned_at: string | null;
@@ -77,7 +84,10 @@ export type AttendanceRequestItem = {
     student_name: string | null;
     student_number: string | null;
     class_name: string | null;
+    subject_name: string | null;
     session_date: string | null;
+    start_at: string | null;
+    end_at: string | null;
     requested_status: 'IZIN' | 'SAKIT';
     requested_status_label: string;
     reason: string | null;

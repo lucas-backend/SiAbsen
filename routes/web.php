@@ -7,9 +7,15 @@ use App\Http\Controllers\AttendanceRequestController;
 use App\Http\Controllers\AttendanceScanController;
 use App\Http\Controllers\AttendanceSessionController;
 use App\Http\Controllers\StudentAttendanceController;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use Inertia\Inertia;
 
-Route::inertia('/', 'auth/login')->name('home');
+Route::get('/', function (Request $request) {
+    return $request->user()
+        ? to_route('dashboard')
+        : Inertia::render('auth/login', ['status' => $request->session()->get('status')]);
+})->name('home');
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::inertia('dashboard', 'dashboard')->name('dashboard');
@@ -20,6 +26,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('attendance/sessions', [AttendanceSessionController::class, 'index'])->name('attendance.sessions.index');
         Route::post('attendance/sessions', [AttendanceSessionController::class, 'store'])->name('attendance.sessions.store');
         Route::get('attendance/sessions/{attendanceSession}', [AttendanceSessionController::class, 'show'])->name('attendance.sessions.show');
+        Route::patch('attendance/sessions/{attendanceSession}/close', [AttendanceSessionController::class, 'close'])->name('attendance.sessions.close');
+        Route::delete('attendance/sessions/{attendanceSession}', [AttendanceSessionController::class, 'destroy'])->name('attendance.sessions.destroy');
         Route::get('attendance/assignments', AttendanceAssignmentController::class)->name('attendance.assignments.index');
 
         Route::get('attendance/requests', [AttendanceRequestController::class, 'index'])->name('attendance.requests.index');
@@ -37,11 +45,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::middleware(['role:STUDENT'])->group(function () {
         Route::inertia('student/scan', 'student/scanner')->name('student.scan');
         Route::inertia('student/permission', 'student/permission')->name('student.permission');
+        Route::inertia('student/history', 'student/history')->name('student.history');
 
         Route::post('attendance/sessions/{attendanceSession}/scan', [AttendanceScanController::class, 'store'])->name('attendance.scan.store');
         Route::get('attendance/me', [StudentAttendanceController::class, 'index'])->name('attendance.me');
+        Route::get('attendance/requests/me', [AttendanceRequestController::class, 'mine'])->name('attendance.requests.mine');
         Route::post('attendance/requests', [AttendanceRequestController::class, 'store'])->name('attendance.requests.store');
     });
 });
 
+require __DIR__.'/admin.php';
 require __DIR__.'/settings.php';

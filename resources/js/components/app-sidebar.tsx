@@ -1,7 +1,19 @@
 import { Link, usePage } from '@inertiajs/react';
-import { BookOpen, ClipboardCheck, FolderGit2, LayoutGrid } from 'lucide-react';
+import {
+    BookOpen,
+    Building2,
+    ClipboardList,
+    ClipboardCheck,
+    FileText,
+    History,
+    LayoutGrid,
+    QrCode,
+    ScanLine,
+    School,
+    Table2,
+    Users,
+} from 'lucide-react';
 import AppLogo from '@/components/app-logo';
-import { NavFooter } from '@/components/nav-footer';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
 import {
@@ -13,35 +25,52 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
-import attendance from '@/routes/attendance';
 import { dashboard } from '@/routes';
+import assignments from '@/routes/admin/assignments';
+import classes from '@/routes/admin/classes';
+import school from '@/routes/admin/school';
+import subjects from '@/routes/admin/subjects';
+import users from '@/routes/admin/users';
+import attendance from '@/routes/attendance';
+import reports from '@/routes/reports';
+import student from '@/routes/student';
+import teacher from '@/routes/teacher';
 import type { Auth, NavItem } from '@/types';
 
-const mainNavItems: NavItem[] = [
+const homeNavItem: NavItem = {
+    title: 'Beranda',
+    href: dashboard(),
+    icon: LayoutGrid,
+};
+
+const staffNavItems: NavItem[] = [
+    homeNavItem,
+    { title: 'Kelas & QR', href: teacher.class(), icon: QrCode },
+    { title: 'Rekap Absensi', href: reports.index(), icon: Table2 },
     {
-        title: 'Dashboard',
-        href: dashboard(),
-        icon: LayoutGrid,
+        title: 'Persetujuan Izin',
+        href: attendance.requests.review.page(),
+        icon: ClipboardCheck,
     },
 ];
 
-const reviewNavItem: NavItem = {
-    title: 'Persetujuan Izin',
-    href: attendance.requests.review.page(),
-    icon: ClipboardCheck,
-};
+const studentNavItems: NavItem[] = [
+    homeNavItem,
+    { title: 'Scan QR', href: student.scan(), icon: ScanLine },
+    { title: 'Ajukan Izin', href: student.permission(), icon: FileText },
+    { title: 'Riwayat Kehadiran', href: student.history(), icon: History },
+];
 
-const footerNavItems: NavItem[] = [
+const adminNavItems: NavItem[] = [
+    { title: 'Pengguna', href: users.index(), icon: Users },
+    { title: 'Kelas', href: classes.index(), icon: School },
+    { title: 'Mata Pelajaran', href: subjects.index(), icon: BookOpen },
     {
-        title: 'Repository',
-        href: 'https://github.com/lucas-backend/SiAbsen',
-        icon: FolderGit2,
+        title: 'Penugasan Mengajar',
+        href: assignments.index(),
+        icon: ClipboardList,
     },
-    {
-        title: 'Documentation',
-        href: 'https://github.com/lucas-backend/SiAbsen#readme',
-        icon: BookOpen,
-    },
+    { title: 'Sekolah', href: school.edit(), icon: Building2 },
 ];
 
 export function AppSidebar() {
@@ -49,8 +78,8 @@ export function AppSidebar() {
     const role = auth?.user?.role;
     const items =
         role === 'TEACHER' || role === 'ADMIN'
-            ? [...mainNavItems, reviewNavItem]
-            : mainNavItems;
+            ? staffNavItems
+            : studentNavItems;
 
     return (
         <Sidebar collapsible="icon" variant="inset">
@@ -68,10 +97,12 @@ export function AppSidebar() {
 
             <SidebarContent>
                 <NavMain items={items} />
+                {role === 'ADMIN' && (
+                    <NavMain items={adminNavItems} label="Kelola Data" />
+                )}
             </SidebarContent>
 
             <SidebarFooter>
-                <NavFooter items={footerNavItems} className="mt-auto" />
                 <NavUser />
             </SidebarFooter>
         </Sidebar>

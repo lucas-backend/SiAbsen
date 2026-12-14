@@ -15,6 +15,11 @@ export class ApiError extends Error {
         this.errors = errors;
     }
 
+    /** Sesi login berakhir atau token halaman kedaluwarsa. */
+    get isAuthError(): boolean {
+        return this.status === 401 || this.status === 419;
+    }
+
     firstError(field?: string): string | undefined {
         if (field && this.errors[field]?.length) {
             return this.errors[field][0];
@@ -43,6 +48,28 @@ export type ApiOptions = {
     body?: unknown;
 };
 
+const STATUS_MESSAGES: Record<number, string> = {
+    401: 'Sesi Anda sudah berakhir. Silakan masuk kembali.',
+    403: 'Anda tidak punya akses untuk tindakan ini.',
+    404: 'Data tidak ditemukan atau sudah dihapus.',
+    419: 'Halaman sudah kedaluwarsa. Muat ulang lalu coba lagi.',
+    429: 'Terlalu banyak permintaan. Tunggu sebentar.',
+};
+
+// Hanya pesan 422 (validasi) yang berasal dari aturan aplikasi; pesan server
+// untuk status lain bisa berbahasa Inggris atau membocorkan nama class.
+function errorMessage(status: number, serverMessage?: string): string {
+    if (status === 422 && serverMessage) {
+        return serverMessage;
+    }
+
+    if (status >= 500) {
+        return 'Terjadi gangguan di server. Coba lagi.';
+    }
+
+    return STATUS_MESSAGES[status] ?? `Permintaan gagal (${status}).`;
+}
+
 /**
  * Minimal JSON client for the domain API. Sends the Laravel XSRF token so
  * state-changing requests pass CSRF verification while remaining same-origin.
@@ -66,15 +93,24 @@ export async function apiRequest<T>(
         headers['Content-Type'] = 'application/json';
     }
 
-    const response = await fetch(url, {
-        method: options.method ?? 'GET',
-        headers,
-        credentials: 'same-origin',
-        body:
-            options.body === undefined
-                ? undefined
-                : JSON.stringify(options.body),
-    });
+    let response: Response;
+
+    try {
+        response = await fetch(url, {
+            method: options.method ?? 'GET',
+            headers,
+            credentials: 'same-origin',
+            body:
+                options.body === undefined
+                    ? undefined
+                    : JSON.stringify(options.body),
+        });
+    } catch {
+        throw new ApiError(
+            'Tidak ada koneksi internet. Periksa jaringan Anda.',
+            0,
+        );
+    }
 
     const payload = (await response.json().catch(() => null)) as unknown;
 
@@ -85,7 +121,7 @@ export async function apiRequest<T>(
         };
 
         throw new ApiError(
-            data.message ?? `Permintaan gagal (${response.status}).`,
+            errorMessage(response.status, data.message),
             response.status,
             data.errors ?? {},
         );

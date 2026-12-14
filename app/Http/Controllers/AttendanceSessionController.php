@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Services\AttendanceService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
 
 class AttendanceSessionController extends Controller
@@ -24,12 +25,16 @@ class AttendanceSessionController extends Controller
     {
         $user = $this->currentUser($request);
 
+        $filters = $request->validate([
+            'date' => ['nullable', 'date_format:Y-m-d'],
+        ]);
+
         $sessions = AttendanceSession::query()
             ->with(['schoolClass', 'assignment.subject'])
             ->when(! $user->isAdmin(), function ($query) use ($user) {
                 $query->whereHas('assignment', fn ($assignment) => $assignment->where('teacher_id', $user->getKey()));
             })
-            ->when($request->filled('date'), fn ($query) => $query->onDate((string) $request->query('date')))
+            ->when($filters['date'] ?? null, fn ($query, string $date) => $query->onDate($date))
             ->orderByDesc('start_at')
             ->get()
             ->map(fn (AttendanceSession $session): array => $this->transform($session));
@@ -48,7 +53,9 @@ class AttendanceSessionController extends Controller
 
         $session = $this->attendance->openSession($this->currentUser($request), $request->validated());
 
-        return response()->json(['data' => $this->transform($session)], 201);
+        return response()->json([
+            'data' => $this->transform($session->load(['schoolClass', 'assignment.subject'])),
+        ], 201);
     }
 
     /**
@@ -66,6 +73,32 @@ class AttendanceSessionController extends Controller
         ]);
     }
 
+    /**
+     * Tutup sesi yang sedang berlangsung.
+     */
+    public function close(AttendanceSession $attendanceSession): JsonResponse
+    {
+        Gate::authorize('update', $attendanceSession);
+
+        $session = $this->attendance->closeSession($attendanceSession);
+
+        return response()->json([
+            'data' => $this->transform($session->load(['schoolClass', 'assignment.subject'])),
+        ]);
+    }
+
+    /**
+     * Batalkan sesi yang belum berisi data.
+     */
+    public function destroy(AttendanceSession $attendanceSession): Response
+    {
+        Gate::authorize('delete', $attendanceSession);
+
+        $this->attendance->cancelSession($attendanceSession);
+
+        return response()->noContent();
+    }
+
     private function currentUser(Request $request): User
     {
         $user = $request->user();
@@ -81,15 +114,18 @@ class AttendanceSessionController extends Controller
     private function transform(AttendanceSession $session): array
     {
         $class = $session->relationLoaded('schoolClass') ? $session->schoolClass : null;
+        $assignment = $session->relationLoaded('assignment') ? $session->assignment : null;
 
         return [
             'id' => (int) $session->getKey(),
             'assignment_id' => $session->assignment_id,
             'class_id' => $session->class_id,
             'class_name' => $class?->name,
+            'subject_name' => $assignment?->subject?->name,
             'session_date' => $session->session_date->toDateString(),
             'start_at' => $session->start_at->toIso8601String(),
             'end_at' => $session->end_at->toIso8601String(),
+            'scan_opens_at' => $this->attendance->scanOpensAt($session)->toIso8601String(),
             'qr_payload' => $session->qr_payload,
             'created_by' => $session->created_by,
             'latitude' => $session->latitude,

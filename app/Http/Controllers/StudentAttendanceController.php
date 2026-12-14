@@ -22,8 +22,12 @@ class StudentAttendanceController extends Controller
 
         abort_unless($user instanceof User, 403);
 
+        $filters = $request->validate([
+            'date' => ['nullable', 'date_format:Y-m-d'],
+        ]);
+
         return response()->json([
-            'data' => $this->attendance->studentHistory($user),
+            'data' => $this->attendance->studentHistory($user, $filters['date'] ?? null),
         ]);
     }
 }
