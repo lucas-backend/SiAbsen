@@ -408,8 +408,8 @@ Aturan untuk semua task:
 - **Jangan ubah**: route `attendance.requests.index`; jangan tambah unique index (pengajuan ulang setelah ditolak harus bisa).
 - **Bergantung pada**: -
 - **Kriteria selesai**:
-    - [ ] Test: pengajuan kedua saat yang pertama menunggu ditolak 422; setelah ditolak guru, diterima.
-    - [ ] Test: siswa hanya melihat pengajuannya sendiri di `mine`.
+    - [x] Test: pengajuan kedua saat yang pertama menunggu ditolak 422; setelah ditolak guru, diterima.
+    - [x] Test: siswa hanya melihat pengajuannya sendiri di `mine`.
 - **Estimasi**: M
 
 ### TASK-16: Form izin yang jelas dan daftar pengajuan saya

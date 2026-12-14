@@ -200,3 +200,69 @@ test('the index only exposes requests for the teacher own sessions', function ()
         ->and($response->json('data.0.session_id'))->toBe($session->id)
         ->and($response->json('data.0.id'))->not->toBe($foreign->id);
 });
+
+test('a second request is refused while one is pending or approved, and allowed after rejection', function () {
+    ['teacher' => $teacher, 'student' => $student, 'session' => $session] = attendanceRequestFixture();
+
+    $submit = fn () => $this->actingAs($student)->postJson(route('attendance.requests.store'), [
+        'session_id' => $session->id,
+        'requested_status' => AttendanceStatus::Izin->value,
+        'reason' => 'Acara keluarga',
+    ]);
+
+    $submit()->assertCreated()
+        ->assertJsonPath('data.subject_name', $session->assignment->subject->name)
+        ->assertJsonPath('data.start_at', $session->start_at->toIso8601String());
+
+    $submit()->assertStatus(422)->assertJsonValidationErrors([
+        'session_id' => 'Anda sudah mengajukan izin untuk sesi ini.',
+    ]);
+
+    $this->actingAs($teacher)->patchJson(route('attendance.requests.review', AttendanceRequest::query()->firstOrFail()), [
+        'status' => AttendanceRequestStatus::Rejected->value,
+    ])->assertOk()->assertJsonPath('data.subject_name', $session->assignment->subject->name);
+
+    $submit()->assertCreated();
+
+    expect(AttendanceRequest::query()->count())->toBe(2);
+});
+
+test('a student who already attended can not ask for leave', function () {
+    ['student' => $student, 'session' => $session] = attendanceRequestFixture();
+
+    AttendanceRecord::query()->create([
+        'session_id' => $session->id,
+        'student_id' => $student->id,
+        'scanned_at' => now(),
+        'status' => AttendanceStatus::Terlambat,
+    ]);
+
+    $this->actingAs($student)
+        ->postJson(route('attendance.requests.store'), [
+            'session_id' => $session->id,
+            'requested_status' => AttendanceStatus::Sakit->value,
+            'reason' => 'Demam',
+        ])
+        ->assertStatus(422)
+        ->assertJsonValidationErrors(['session_id' => 'Anda sudah tercatat hadir di sesi ini.']);
+
+    expect(AttendanceRequest::query()->count())->toBe(0);
+});
+
+test('a student only sees their own requests, newest first', function () {
+    ['student' => $student, 'session' => $session] = attendanceRequestFixture();
+    ['student' => $otherStudent, 'session' => $otherSession] = attendanceRequestFixture();
+
+    $older = makeAttendanceRequest($session, $student);
+    $this->travel(1)->minutes();
+    $newer = makeAttendanceRequest($session, $student, AttendanceStatus::Sakit);
+    makeAttendanceRequest($otherSession, $otherStudent);
+
+    $this->actingAs($student)
+        ->getJson(route('attendance.requests.mine'))
+        ->assertOk()
+        ->assertJsonCount(2, 'data')
+        ->assertJsonPath('data.0.id', $newer->id)
+        ->assertJsonPath('data.1.id', $older->id)
+        ->assertJsonPath('data.0.subject_name', $session->assignment->subject->name);
+});

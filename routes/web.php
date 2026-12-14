@@ -42,6 +42,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         Route::post('attendance/sessions/{attendanceSession}/scan', [AttendanceScanController::class, 'store'])->name('attendance.scan.store');
         Route::get('attendance/me', [StudentAttendanceController::class, 'index'])->name('attendance.me');
+        Route::get('attendance/requests/me', [AttendanceRequestController::class, 'mine'])->name('attendance.requests.mine');
         Route::post('attendance/requests', [AttendanceRequestController::class, 'store'])->name('attendance.requests.store');
     });
 });

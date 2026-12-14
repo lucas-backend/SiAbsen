@@ -84,7 +84,10 @@ export type AttendanceRequestItem = {
     student_name: string | null;
     student_number: string | null;
     class_name: string | null;
+    subject_name: string | null;
     session_date: string | null;
+    start_at: string | null;
+    end_at: string | null;
     requested_status: 'IZIN' | 'SAKIT';
     requested_status_label: string;
     reason: string | null;
