@@ -714,9 +714,10 @@ Aturan untuk semua task:
 - **Jangan ubah**: struktur data `ReportRow`.
 - **Bergantung pada**: TASK-19
 - **Kriteria selesai**:
-    - [ ] Pada lebar 360px, nama dan status terlihat tanpa menggeser.
-    - [ ] Pencarian "Siswa 1" memfilter daftar siswa di kelas terpilih.
+    - [ ] Pada lebar 360px, nama dan status terlihat tanpa menggeser. _(perlu dicek manual di browser)_
+    - [ ] Pencarian "Siswa 1" memfilter daftar siswa di kelas terpilih. _(perlu dicek manual di browser)_
 - **Estimasi**: M
+- **Catatan eksekusi**: Kartu rekap, badge, dan tautan lokasi ada di components/reports/report-row-card.tsx. Di luar daftar file task: AcademicSearchController memakai whereLike agar pencarian nama tidak peka huruf besar/kecil di PostgreSQL. Periode (dari/sampai) dihitung sebagai satu filter aktif.
 
 ### Fase 3: Rendah / polish
 

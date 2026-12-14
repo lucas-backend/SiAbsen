@@ -1,14 +1,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { Download, ExternalLink, Loader2, Search } from 'lucide-react';
+import { Download, Loader2, Search, SlidersHorizontal } from 'lucide-react';
 import Pagination from '@/components/pagination';
-import StatusBadge from '@/components/status-badge';
+import ReportRowCard, {
+    ReportLocation,
+    ReportStatusBadge,
+} from '@/components/reports/report-row-card';
 import { Button } from '@/components/ui/button';
-import { ApiError, apiRequest } from '@/lib/api';
 import {
-    attendanceStatusMeta,
-    locationStatusMeta,
-} from '@/lib/attendance-status';
+    Collapsible,
+    CollapsibleContent,
+    CollapsibleTrigger,
+} from '@/components/ui/collapsible';
+import { ApiError, apiRequest } from '@/lib/api';
 import { formatClock, formatDate } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import academic from '@/routes/academic';
@@ -21,7 +25,6 @@ import type {
     ReportFilters,
     ReportMeta,
     ReportResult,
-    ReportRow,
     ReportStatusOption,
     TeacherAssignmentOption,
 } from '@/types';
@@ -67,14 +70,6 @@ function pageQuery(
 const selectClass =
     'bg-background text-foreground min-h-11 w-full min-w-0 rounded-md border px-2 text-sm disabled:opacity-60';
 
-function mapLink(row: ReportRow): string | null {
-    if (row.latitude === null || row.longitude === null) {
-        return null;
-    }
-
-    return `https://www.google.com/maps?q=${row.latitude},${row.longitude}`;
-}
-
 export default function ReportIndex({
     educationLevels,
     statuses,
@@ -97,6 +92,7 @@ export default function ReportIndex({
     const [meta, setMeta] = useState<ReportMeta | null>(null);
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
+    const [isFilterOpen, setIsFilterOpen] = useState(false);
     /** Nomor urut permintaan; respons lama diabaikan. */
     const requestSequence = useRef(0);
 
@@ -308,6 +304,14 @@ export default function ReportIndex({
     const exportUrl = reports.export.url({ query: toQuery(filterState) });
     const summary = result?.summary;
     const isBusy = isLoading && !isRangeInvalid;
+    const activeFilterCount = [
+        filterState.education_level_id,
+        filterState.class_id,
+        filterState.subject_id,
+        filterState.student_id,
+        filterState.status,
+        filterState.date_from || filterState.date_to,
+    ].filter(Boolean).length;
     const canExport = !isRangeInvalid && !error && (meta?.total ?? 0) > 0;
 
     return (
@@ -353,146 +357,179 @@ export default function ReportIndex({
                     </div>
                 </div>
 
-                <div className="bg-card grid gap-3 rounded-xl border p-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
-                    <label className="text-muted-foreground flex flex-col gap-1 text-xs font-semibold">
-                        Jenjang
-                        <select
-                            value={filterState.education_level_id}
-                            onChange={(event) =>
-                                updateFilter(
-                                    'education_level_id',
-                                    event.target.value,
-                                )
-                            }
-                            className={selectClass}
+                <Collapsible
+                    open={isFilterOpen}
+                    onOpenChange={setIsFilterOpen}
+                    className="flex flex-col gap-3"
+                >
+                    <CollapsibleTrigger asChild>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            className="min-h-11 md:hidden"
                         >
-                            <option value="">Semua jenjang</option>
-                            {educationLevels.map((level) => (
-                                <option key={level.id} value={level.id}>
-                                    {level.name}
-                                </option>
-                            ))}
-                        </select>
-                    </label>
-
-                    <label className="text-muted-foreground flex flex-col gap-1 text-xs font-semibold">
-                        Kelas
-                        <select
-                            value={filterState.class_id}
-                            onChange={(event) =>
-                                updateFilter('class_id', event.target.value)
-                            }
-                            className={selectClass}
-                        >
-                            <option value="">Semua kelas</option>
-                            {classes.map((item) => (
-                                <option key={item.id} value={item.id}>
-                                    {item.name}
-                                </option>
-                            ))}
-                        </select>
-                    </label>
-
-                    <label className="text-muted-foreground flex flex-col gap-1 text-xs font-semibold">
-                        Mata Pelajaran
-                        <select
-                            value={filterState.subject_id}
-                            onChange={(event) =>
-                                updateFilter('subject_id', event.target.value)
-                            }
-                            className={selectClass}
-                        >
-                            <option value="">Semua mapel</option>
-                            {subjects.map((subject) => (
-                                <option key={subject.id} value={subject.id}>
-                                    {subject.name}
-                                </option>
-                            ))}
-                        </select>
-                    </label>
-
-                    <label className="text-muted-foreground flex flex-col gap-1 text-xs font-semibold">
-                        Siswa
-                        <select
-                            value={filterState.student_id}
-                            onChange={(event) =>
-                                updateFilter('student_id', event.target.value)
-                            }
-                            className={selectClass}
-                            disabled={!filterState.class_id}
-                        >
-                            <option value="">Semua siswa</option>
-                            {students.map((student) => (
-                                <option key={student.id} value={student.id}>
-                                    {student.name}
-                                    {student.student_number
-                                        ? ` (${student.student_number})`
-                                        : ''}
-                                </option>
-                            ))}
-                        </select>
-                    </label>
-
-                    <label className="text-muted-foreground flex flex-col gap-1 text-xs font-semibold">
-                        Status
-                        <select
-                            value={filterState.status}
-                            onChange={(event) =>
-                                updateFilter('status', event.target.value)
-                            }
-                            className={selectClass}
-                        >
-                            <option value="">Semua status</option>
-                            {statuses.map((status) => (
-                                <option key={status.value} value={status.value}>
-                                    {status.label}
-                                </option>
-                            ))}
-                        </select>
-                    </label>
-
-                    <div className="grid grid-cols-2 gap-2 sm:col-span-2 lg:col-span-3 xl:col-span-1">
+                            <SlidersHorizontal aria-hidden="true" /> Filter (
+                            {activeFilterCount} aktif)
+                        </Button>
+                    </CollapsibleTrigger>
+                    <CollapsibleContent
+                        forceMount
+                        className="bg-card grid gap-3 rounded-xl border p-4 data-[state=closed]:hidden sm:grid-cols-2 md:data-[state=closed]:grid lg:grid-cols-3 2xl:grid-cols-6"
+                    >
                         <label className="text-muted-foreground flex flex-col gap-1 text-xs font-semibold">
-                            Dari
-                            <input
-                                type="date"
-                                value={filterState.date_from}
+                            Jenjang
+                            <select
+                                value={filterState.education_level_id}
                                 onChange={(event) =>
                                     updateFilter(
-                                        'date_from',
+                                        'education_level_id',
                                         event.target.value,
                                     )
                                 }
                                 className={selectClass}
-                            />
+                            >
+                                <option value="">Semua jenjang</option>
+                                {educationLevels.map((level) => (
+                                    <option key={level.id} value={level.id}>
+                                        {level.name}
+                                    </option>
+                                ))}
+                            </select>
                         </label>
+
                         <label className="text-muted-foreground flex flex-col gap-1 text-xs font-semibold">
-                            Sampai
-                            <input
-                                type="date"
-                                value={filterState.date_to}
+                            Kelas
+                            <select
+                                value={filterState.class_id}
                                 onChange={(event) =>
-                                    updateFilter('date_to', event.target.value)
-                                }
-                                aria-invalid={isRangeInvalid}
-                                aria-describedby={
-                                    isRangeInvalid ? 'date-to-error' : undefined
+                                    updateFilter('class_id', event.target.value)
                                 }
                                 className={selectClass}
-                            />
-                        </label>
-                        {isRangeInvalid && (
-                            <p
-                                id="date-to-error"
-                                role="alert"
-                                className="text-destructive col-span-2 text-xs"
                             >
-                                Tanggal akhir harus sama dengan atau setelah
-                                tanggal awal.
-                            </p>
-                        )}
-                    </div>
-                </div>
+                                <option value="">Semua kelas</option>
+                                {classes.map((item) => (
+                                    <option key={item.id} value={item.id}>
+                                        {item.name}
+                                    </option>
+                                ))}
+                            </select>
+                        </label>
+
+                        <label className="text-muted-foreground flex flex-col gap-1 text-xs font-semibold">
+                            Mata Pelajaran
+                            <select
+                                value={filterState.subject_id}
+                                onChange={(event) =>
+                                    updateFilter(
+                                        'subject_id',
+                                        event.target.value,
+                                    )
+                                }
+                                className={selectClass}
+                            >
+                                <option value="">Semua mapel</option>
+                                {subjects.map((subject) => (
+                                    <option key={subject.id} value={subject.id}>
+                                        {subject.name}
+                                    </option>
+                                ))}
+                            </select>
+                        </label>
+
+                        <label className="text-muted-foreground flex flex-col gap-1 text-xs font-semibold">
+                            Siswa
+                            <select
+                                value={filterState.student_id}
+                                onChange={(event) =>
+                                    updateFilter(
+                                        'student_id',
+                                        event.target.value,
+                                    )
+                                }
+                                className={selectClass}
+                                disabled={!filterState.class_id}
+                            >
+                                <option value="">Semua siswa</option>
+                                {students.map((student) => (
+                                    <option key={student.id} value={student.id}>
+                                        {student.name}
+                                        {student.student_number
+                                            ? ` (${student.student_number})`
+                                            : ''}
+                                    </option>
+                                ))}
+                            </select>
+                        </label>
+
+                        <label className="text-muted-foreground flex flex-col gap-1 text-xs font-semibold">
+                            Status
+                            <select
+                                value={filterState.status}
+                                onChange={(event) =>
+                                    updateFilter('status', event.target.value)
+                                }
+                                className={selectClass}
+                            >
+                                <option value="">Semua status</option>
+                                {statuses.map((status) => (
+                                    <option
+                                        key={status.value}
+                                        value={status.value}
+                                    >
+                                        {status.label}
+                                    </option>
+                                ))}
+                            </select>
+                        </label>
+
+                        <div className="grid grid-cols-2 gap-2 sm:col-span-2 lg:col-span-3 xl:col-span-1">
+                            <label className="text-muted-foreground flex flex-col gap-1 text-xs font-semibold">
+                                Dari
+                                <input
+                                    type="date"
+                                    value={filterState.date_from}
+                                    onChange={(event) =>
+                                        updateFilter(
+                                            'date_from',
+                                            event.target.value,
+                                        )
+                                    }
+                                    className={selectClass}
+                                />
+                            </label>
+                            <label className="text-muted-foreground flex flex-col gap-1 text-xs font-semibold">
+                                Sampai
+                                <input
+                                    type="date"
+                                    value={filterState.date_to}
+                                    onChange={(event) =>
+                                        updateFilter(
+                                            'date_to',
+                                            event.target.value,
+                                        )
+                                    }
+                                    aria-invalid={isRangeInvalid}
+                                    aria-describedby={
+                                        isRangeInvalid
+                                            ? 'date-to-error'
+                                            : undefined
+                                    }
+                                    className={selectClass}
+                                />
+                            </label>
+                            {isRangeInvalid && (
+                                <p
+                                    id="date-to-error"
+                                    role="alert"
+                                    className="text-destructive col-span-2 text-xs"
+                                >
+                                    Tanggal akhir harus sama dengan atau setelah
+                                    tanggal awal.
+                                </p>
+                            )}
+                        </div>
+                    </CollapsibleContent>
+                </Collapsible>
 
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
                     {[
@@ -553,106 +590,85 @@ export default function ReportIndex({
                     ) : result.rows.length > 0 ? (
                         <div
                             className={cn(
-                                'overflow-x-auto transition-opacity',
+                                'transition-opacity',
                                 isBusy && 'opacity-60',
                             )}
                         >
-                            <table className="w-full text-left text-sm">
-                                <thead className="bg-muted/50 text-muted-foreground text-xs uppercase">
-                                    <tr>
-                                        <th className="px-4 py-3">Tanggal</th>
-                                        <th className="px-4 py-3">Kelas</th>
-                                        <th className="px-4 py-3">Mapel</th>
-                                        <th className="px-4 py-3">NIS</th>
-                                        <th className="px-4 py-3">Siswa</th>
-                                        <th className="px-4 py-3">Status</th>
-                                        <th className="px-4 py-3">Waktu</th>
-                                        <th className="px-4 py-3">Lokasi</th>
-                                    </tr>
-                                </thead>
-                                <tbody className="divide-y">
-                                    {result.rows.map((row, index) => {
-                                        const link = mapLink(row);
-
-                                        return (
-                                            <tr
-                                                key={`${row.session_id}-${row.student_id}-${index}`}
-                                                className="hover:bg-muted/30"
-                                            >
-                                                <td className="px-4 py-3 whitespace-nowrap">
-                                                    {formatDate(
-                                                        row.session_date,
-                                                    )}
-                                                </td>
-                                                <td className="px-4 py-3">
-                                                    {row.class_name ?? '-'}
-                                                </td>
-                                                <td className="px-4 py-3">
-                                                    {row.subject_name ?? '-'}
-                                                </td>
-                                                <td className="px-4 py-3">
-                                                    {row.student_number ?? '-'}
-                                                </td>
-                                                <td className="px-4 py-3 font-medium">
-                                                    {row.student_name}
-                                                </td>
-                                                <td className="px-4 py-3">
-                                                    <StatusBadge
-                                                        label={
-                                                            row.late_minutes
-                                                                ? `${row.status_label} +${row.late_minutes}m`
-                                                                : row.status_label
-                                                        }
-                                                        className={
-                                                            attendanceStatusMeta(
-                                                                row.status,
-                                                            ).className
-                                                        }
-                                                    />
-                                                </td>
-                                                <td className="px-4 py-3 whitespace-nowrap">
-                                                    {formatClock(
-                                                        row.scanned_at,
-                                                    )}
-                                                </td>
-                                                <td className="px-4 py-3">
-                                                    <div className="flex items-center gap-2">
-                                                        <StatusBadge
-                                                            {...locationStatusMeta(
-                                                                row.location_status,
-                                                            )}
+                            <ul className="divide-y md:hidden">
+                                {result.rows.map((row, index) => (
+                                    <ReportRowCard
+                                        key={`${row.session_id}-${row.student_id}-${index}`}
+                                        row={row}
+                                    />
+                                ))}
+                            </ul>
+                            <div className="hidden overflow-x-auto md:block">
+                                <table className="w-full text-left text-sm">
+                                    <thead className="bg-muted/50 text-muted-foreground text-xs uppercase">
+                                        <tr>
+                                            <th className="px-4 py-3">
+                                                Tanggal
+                                            </th>
+                                            <th className="px-4 py-3">Kelas</th>
+                                            <th className="px-4 py-3">Mapel</th>
+                                            <th className="px-4 py-3">NIS</th>
+                                            <th className="px-4 py-3">Siswa</th>
+                                            <th className="px-4 py-3">
+                                                Status
+                                            </th>
+                                            <th className="px-4 py-3">Waktu</th>
+                                            <th className="px-4 py-3">
+                                                Lokasi
+                                            </th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y">
+                                        {result.rows.map((row, index) => {
+                                            return (
+                                                <tr
+                                                    key={`${row.session_id}-${row.student_id}-${index}`}
+                                                    className="hover:bg-muted/30"
+                                                >
+                                                    <td className="px-4 py-3 whitespace-nowrap">
+                                                        {formatDate(
+                                                            row.session_date,
+                                                        )}
+                                                    </td>
+                                                    <td className="px-4 py-3">
+                                                        {row.class_name ?? '-'}
+                                                    </td>
+                                                    <td className="px-4 py-3">
+                                                        {row.subject_name ??
+                                                            '-'}
+                                                    </td>
+                                                    <td className="px-4 py-3">
+                                                        {row.student_number ??
+                                                            '-'}
+                                                    </td>
+                                                    <td className="px-4 py-3 font-medium">
+                                                        {row.student_name}
+                                                    </td>
+                                                    <td className="px-4 py-3">
+                                                        <ReportStatusBadge
+                                                            row={row}
                                                         />
-                                                        {row.distance_meters !==
-                                                            null && (
-                                                            <span className="text-muted-foreground text-xs">
-                                                                {
-                                                                    row.distance_meters
-                                                                }
-                                                                m
-                                                            </span>
+                                                    </td>
+                                                    <td className="px-4 py-3 whitespace-nowrap">
+                                                        {formatClock(
+                                                            row.scanned_at,
                                                         )}
-                                                        {link && (
-                                                            <a
-                                                                href={link}
-                                                                target="_blank"
-                                                                rel="noreferrer"
-                                                                className="text-brand flex size-11 items-center justify-center hover:underline"
-                                                                aria-label="Buka peta"
-                                                                title="Buka peta"
-                                                            >
-                                                                <ExternalLink
-                                                                    size={14}
-                                                                    aria-hidden="true"
-                                                                />
-                                                            </a>
-                                                        )}
-                                                    </div>
-                                                </td>
-                                            </tr>
-                                        );
-                                    })}
-                                </tbody>
-                            </table>
+                                                    </td>
+                                                    <td className="px-4 py-3">
+                                                        <ReportLocation
+                                                            row={row}
+                                                        />
+                                                    </td>
+                                                </tr>
+                                            );
+                                        })}
+                                    </tbody>
+                                </table>
+                            </div>
                         </div>
                     ) : (
                         <p className="text-muted-foreground py-16 text-center text-sm">

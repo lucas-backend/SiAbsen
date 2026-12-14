@@ -36,7 +36,7 @@ class AcademicSearchController extends Controller
 
             $students = $class->activeStudents()
                 ->with('studentProfile')
-                ->when($term !== null && $term !== '', fn ($query) => $query->where('users.name', 'like', '%'.$term.'%'))
+                ->when($term !== null && $term !== '', fn ($query) => $query->whereLike('users.name', '%'.$term.'%'))
                 ->orderBy('users.name')
                 ->get()
                 ->map(fn (User $student): array => [

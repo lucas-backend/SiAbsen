@@ -15,6 +15,9 @@ type PageProps = {
     educationLevels: ReportFilterOption[];
 };
 
+const fieldClass =
+    'bg-background text-foreground min-h-11 w-full min-w-0 rounded-md border px-2 text-sm';
+
 export default function ReportSearch({ educationLevels }: PageProps) {
     const [educationLevelId, setEducationLevelId] = useState('');
     const [classId, setClassId] = useState('');
@@ -24,6 +27,25 @@ export default function ReportSearch({ educationLevels }: PageProps) {
     const [students, setStudents] = useState<AcademicStudentOption[]>([]);
     const [isLoadingClasses, setIsLoadingClasses] = useState(false);
     const [isLoadingStudents, setIsLoadingStudents] = useState(false);
+    const [nameQuery, setNameQuery] = useState('');
+    const [searchTerm, setSearchTerm] = useState('');
+    const [classError, setClassError] = useState(false);
+    const [studentError, setStudentError] = useState(false);
+    const [reloadKey, setReloadKey] = useState(0);
+
+    useEffect(() => {
+        const timer = window.setTimeout(
+            () => setSearchTerm(nameQuery.trim()),
+            300,
+        );
+
+        return () => window.clearTimeout(timer);
+    }, [nameQuery]);
+
+    const resetNameQuery = () => {
+        setNameQuery('');
+        setSearchTerm('');
+    };
 
     useEffect(() => {
         let cancelled = false;
@@ -44,10 +66,12 @@ export default function ReportSearch({ educationLevels }: PageProps) {
 
                 if (!cancelled) {
                     setClasses(response.data);
+                    setClassError(false);
                 }
             } catch {
                 if (!cancelled) {
                     setClasses([]);
+                    setClassError(true);
                 }
             } finally {
                 if (!cancelled) {
@@ -61,7 +85,7 @@ export default function ReportSearch({ educationLevels }: PageProps) {
         return () => {
             cancelled = true;
         };
-    }, [educationLevelId]);
+    }, [educationLevelId, reloadKey]);
 
     useEffect(() => {
         let cancelled = false;
@@ -69,6 +93,7 @@ export default function ReportSearch({ educationLevels }: PageProps) {
         const load = async () => {
             if (!classId) {
                 setStudents([]);
+                setStudentError(false);
 
                 return;
             }
@@ -78,14 +103,23 @@ export default function ReportSearch({ educationLevels }: PageProps) {
             try {
                 const response = await apiRequest<{
                     data: AcademicStudentOption[];
-                }>(academic.search.url({ query: { class_id: classId } }));
+                }>(
+                    academic.search.url({
+                        query: {
+                            class_id: classId,
+                            ...(searchTerm ? { q: searchTerm } : {}),
+                        },
+                    }),
+                );
 
                 if (!cancelled) {
                     setStudents(response.data);
+                    setStudentError(false);
                 }
             } catch {
                 if (!cancelled) {
                     setStudents([]);
+                    setStudentError(true);
                 }
             } finally {
                 if (!cancelled) {
@@ -99,7 +133,7 @@ export default function ReportSearch({ educationLevels }: PageProps) {
         return () => {
             cancelled = true;
         };
-    }, [classId]);
+    }, [classId, searchTerm, reloadKey]);
 
     const periodQuery = {
         ...(dateFrom ? { date_from: dateFrom } : {}),
@@ -108,12 +142,12 @@ export default function ReportSearch({ educationLevels }: PageProps) {
 
     return (
         <>
-            <Head title="Pencarian Absensi - SiAbsen" />
+            <Head title="Pencarian Absensi" />
 
             <div className="flex flex-1 flex-col gap-6 p-4 md:p-6">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
-                        <h1 className="text-xl font-bold text-[#1E3A8A]">
+                        <h1 className="text-brand text-xl font-bold">
                             Pencarian Bertingkat
                         </h1>
                         <p className="text-muted-foreground text-sm">
@@ -121,7 +155,7 @@ export default function ReportSearch({ educationLevels }: PageProps) {
                             rekap kehadirannya.
                         </p>
                     </div>
-                    <Button variant="outline" asChild>
+                    <Button variant="outline" className="min-h-11" asChild>
                         <Link href={reports.index()}>
                             <ArrowLeft /> Kembali ke Rekap
                         </Link>
@@ -136,8 +170,9 @@ export default function ReportSearch({ educationLevels }: PageProps) {
                             onChange={(event) => {
                                 setEducationLevelId(event.target.value);
                                 setClassId('');
+                                resetNameQuery();
                             }}
-                            className="bg-background h-9 w-full min-w-0 rounded-md border px-2 text-sm"
+                            className={fieldClass}
                         >
                             <option value="">Semua jenjang</option>
                             {educationLevels.map((level) => (
@@ -152,8 +187,12 @@ export default function ReportSearch({ educationLevels }: PageProps) {
                         Kelas
                         <select
                             value={classId}
-                            onChange={(event) => setClassId(event.target.value)}
-                            className="bg-background h-9 w-full min-w-0 rounded-md border px-2 text-sm"
+                            onChange={(event) => {
+                                setClassId(event.target.value);
+                                setStudents([]);
+                                resetNameQuery();
+                            }}
+                            className={fieldClass}
                         >
                             <option value="">Pilih kelas</option>
                             {classes.map((item) => (
@@ -172,7 +211,7 @@ export default function ReportSearch({ educationLevels }: PageProps) {
                             onChange={(event) =>
                                 setDateFrom(event.target.value)
                             }
-                            className="bg-background h-9 w-full min-w-0 rounded-md border px-2 text-sm"
+                            className={fieldClass}
                         />
                     </label>
 
@@ -182,14 +221,31 @@ export default function ReportSearch({ educationLevels }: PageProps) {
                             type="date"
                             value={dateTo}
                             onChange={(event) => setDateTo(event.target.value)}
-                            className="bg-background h-9 w-full min-w-0 rounded-md border px-2 text-sm"
+                            className={fieldClass}
                         />
                     </label>
                 </div>
 
+                {classError && (
+                    <div
+                        role="alert"
+                        className="text-destructive flex flex-wrap items-center gap-3 text-sm"
+                    >
+                        Gagal memuat daftar kelas.
+                        <Button
+                            type="button"
+                            variant="outline"
+                            className="min-h-11"
+                            onClick={() => setReloadKey((key) => key + 1)}
+                        >
+                            Coba lagi
+                        </Button>
+                    </div>
+                )}
+
                 {classId && (
                     <div className="flex flex-wrap gap-2">
-                        <Button asChild>
+                        <Button className="min-h-11" asChild>
                             <Link
                                 href={reports.index({
                                     query: {
@@ -205,7 +261,7 @@ export default function ReportSearch({ educationLevels }: PageProps) {
                 )}
 
                 <div className="bg-card overflow-hidden rounded-xl border">
-                    <div className="bg-muted/40 flex items-center gap-2 border-b px-4 py-3 text-sm font-semibold text-[#1E3A8A]">
+                    <div className="bg-muted/40 text-brand flex items-center gap-2 border-b px-4 py-3 text-sm font-semibold">
                         <Users size={16} />
                         Daftar Siswa
                         {students.length > 0 && (
@@ -215,12 +271,46 @@ export default function ReportSearch({ educationLevels }: PageProps) {
                         )}
                     </div>
 
+                    {classId && (
+                        <div className="border-b px-4 py-3">
+                            <label className="text-muted-foreground flex flex-col gap-1 text-xs font-semibold">
+                                Cari nama siswa
+                                <input
+                                    type="search"
+                                    value={nameQuery}
+                                    onChange={(event) =>
+                                        setNameQuery(event.target.value)
+                                    }
+                                    placeholder="Ketik nama siswa"
+                                    className={fieldClass}
+                                />
+                            </label>
+                        </div>
+                    )}
+
                     {!classId ? (
                         <p className="text-muted-foreground py-16 text-center text-sm">
                             Pilih jenjang dan kelas terlebih dahulu.
                         </p>
+                    ) : studentError && !isLoadingStudents ? (
+                        <div role="alert" className="py-16 text-center text-sm">
+                            <p className="text-destructive">
+                                Gagal memuat daftar siswa.
+                            </p>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                className="mt-3 min-h-11"
+                                onClick={() => setReloadKey((key) => key + 1)}
+                            >
+                                Coba lagi
+                            </Button>
+                        </div>
                     ) : isLoadingClasses || isLoadingStudents ? (
-                        <div className="text-muted-foreground flex items-center justify-center gap-2 py-16 text-sm">
+                        <div
+                            role="status"
+                            className="text-muted-foreground flex items-center justify-center gap-2 py-16 text-sm"
+                        >
                             <Loader2 className="animate-spin" /> Memuat data...
                         </div>
                     ) : students.length > 0 ? (
@@ -239,7 +329,11 @@ export default function ReportSearch({ educationLevels }: PageProps) {
                                             - {student.class_name}
                                         </p>
                                     </div>
-                                    <Button variant="outline" size="sm" asChild>
+                                    <Button
+                                        variant="outline"
+                                        className="min-h-11"
+                                        asChild
+                                    >
                                         <Link
                                             href={reports.index({
                                                 query: {
@@ -257,7 +351,9 @@ export default function ReportSearch({ educationLevels }: PageProps) {
                         </ul>
                     ) : (
                         <p className="text-muted-foreground py-16 text-center text-sm">
-                            Tidak ada siswa aktif di kelas ini.
+                            {searchTerm
+                                ? `Tidak ada siswa bernama "${searchTerm}" di kelas ini.`
+                                : 'Tidak ada siswa aktif di kelas ini.'}
                         </p>
                     )}
                 </div>
@@ -265,3 +361,10 @@ export default function ReportSearch({ educationLevels }: PageProps) {
         </>
     );
 }
+
+ReportSearch.layout = {
+    breadcrumbs: [
+        { title: 'Rekap Absensi', href: reports.index() },
+        { title: 'Pencarian', href: reports.search() },
+    ],
+};
