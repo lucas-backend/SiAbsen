@@ -226,10 +226,11 @@ Aturan untuk semua task:
 - **Jangan ubah**: isi `components/ui/`; nama default export `OutOfRangeAlertModal`. Untuk sementara beri `message` di pemakaian `pages/student/scanner.tsx:277-280,400-408` agar type-check lolos.
 - **Bergantung pada**: -
 - **Kriteria selesai**:
-    - [ ] Esc menutup modal dan fokus kembali ke tombol pembukanya.
-    - [ ] `grep -rn "dianukan" resources/js` tidak menghasilkan apa pun.
-    - [ ] Mengetuk label `FormField` memfokuskan input.
+    - [ ] Esc menutup modal dan fokus kembali ke tombol pembukanya. _(perlu dicek manual di browser)_
+    - [x] `grep -rn "dianukan" resources/js` tidak menghasilkan apa pun.
+    - [x] Mengetuk label `FormField` memfokuskan input.
 - **Estimasi**: M
+- **Catatan eksekusi**: Fokus dikembalikan lewat hook tambahan `use-return-focus.ts`, karena dialog terkontrol tanpa `DialogTrigger` tidak mengembalikan fokus sendiri. Tombol X bawaan `Dialog` disembunyikan (labelnya "Close").
 
 ### TASK-07: Navigasi sidebar sesuai role
 

@@ -277,6 +277,7 @@ export default function AttendanceScanner({
                 <OutOfRangeAlertModal
                     isOpen={showAlertModal}
                     onClose={() => setShowAlertModal(false)}
+                    message="Lokasi Anda di luar jangkauan kelas."
                 />
             </>
         );
@@ -403,7 +404,7 @@ export default function AttendanceScanner({
                     message={
                         isOutOfRadius && result
                             ? `Kehadiran tercatat namun lokasi Anda berada ${result.distance_meters ?? 0} meter dari titik kelas.`
-                            : undefined
+                            : 'Lokasi Anda di luar jangkauan kelas.'
                     }
                 />
             </div>
