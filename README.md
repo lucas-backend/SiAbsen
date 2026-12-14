@@ -96,15 +96,15 @@ Untuk mematikannya, jalankan `docker compose up -d --wait`. Pada setup lokal tan
 
 ### Perintah Docker
 
-| Perintah                                  | Keterangan                                |
-| ----------------------------------------- | ----------------------------------------- |
-| `docker compose up -d --wait`             | Menyalakan aplikasi                       |
-| `docker compose up -d --build --wait`     | Build ulang setelah kode berubah          |
-| `docker compose logs -f app`              | Melihat log                               |
-| `docker compose exec app php artisan ...` | Menjalankan perintah artisan              |
-| `docker compose exec db psql -U siabsen`  | Masuk ke database                         |
-| `docker compose down`                     | Mematikan (data tetap tersimpan)          |
-| `docker compose down -v`                  | Mematikan dan **menghapus seluruh data**  |
+| Perintah                                  | Keterangan                               |
+| ----------------------------------------- | ---------------------------------------- |
+| `docker compose up -d --wait`             | Menyalakan aplikasi                      |
+| `docker compose up -d --build --wait`     | Build ulang setelah kode berubah         |
+| `docker compose logs -f app`              | Melihat log                              |
+| `docker compose exec app php artisan ...` | Menjalankan perintah artisan             |
+| `docker compose exec db psql -U siabsen`  | Masuk ke database                        |
+| `docker compose down`                     | Mematikan (data tetap tersimpan)         |
+| `docker compose down -v`                  | Mematikan dan **menghapus seluruh data** |
 
 Backup database:
 

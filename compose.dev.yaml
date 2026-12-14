@@ -4,4 +4,4 @@ services:
     app:
         environment:
             APP_ENV: local
-            ATTENDANCE_BYPASS_LOCATION: "true"
+            ATTENDANCE_BYPASS_LOCATION: 'true'

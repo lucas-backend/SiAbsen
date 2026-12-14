@@ -4,14 +4,14 @@ name: siabsen
 x-app-env: &app-env
     APP_NAME: SiAbsen
     APP_ENV: production
-    APP_DEBUG: "false"
+    APP_DEBUG: 'false'
     APP_KEY: ${DOCKER_APP_KEY:-}
     APP_URL: ${DOCKER_APP_URL:-http://localhost:8000}
     LOG_CHANNEL: stderr
     LOG_LEVEL: info
     DB_CONNECTION: pgsql
     DB_HOST: db
-    DB_PORT: "5432"
+    DB_PORT: '5432'
     DB_DATABASE: siabsen
     DB_USERNAME: siabsen
     DB_PASSWORD: ${DOCKER_DB_PASSWORD:-siabsen}
@@ -33,12 +33,12 @@ services:
                 condition: service_healthy
         environment:
             <<: *app-env
-            SERVER_NAME: ":80, https://localhost${DOCKER_HTTPS_HOST:+, https://${DOCKER_HTTPS_HOST}}"
+            SERVER_NAME: ':80, https://localhost${DOCKER_HTTPS_HOST:+, https://${DOCKER_HTTPS_HOST}}'
             # disable_redirects: port HTTP tetap bisa dipakai tanpa dialihkan ke HTTPS
             CADDY_GLOBAL_OPTIONS: "default_sni ${DOCKER_HTTPS_HOST:-localhost}\nauto_https disable_redirects"
         ports:
-            - "${DOCKER_PORT:-8000}:80"
-            - "${DOCKER_HTTPS_PORT:-8443}:443"
+            - '${DOCKER_PORT:-8000}:80'
+            - '${DOCKER_HTTPS_PORT:-8443}:443'
         volumes:
             - app-storage:/app/storage/app
             - caddy-data:/data
@@ -53,7 +53,17 @@ services:
         volumes:
             - db-data:/var/lib/postgresql/data
         healthcheck:
-            test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "siabsen", "-d", "siabsen"]
+            test:
+                [
+                    'CMD',
+                    'pg_isready',
+                    '-h',
+                    '127.0.0.1',
+                    '-U',
+                    'siabsen',
+                    '-d',
+                    'siabsen',
+                ]
             interval: 5s
             timeout: 5s
             retries: 20
@@ -69,12 +79,38 @@ services:
             app:
                 condition: service_healthy
         environment: *app-env
-        entrypoint: ["siabsen-entrypoint"]
-        command: ["php", "artisan", "db:seed", "--force"]
+        entrypoint: ['siabsen-entrypoint']
+        command: ['php', 'artisan', 'db:seed', '--force']
         volumes:
             - app-storage:/app/storage/app
+
+    # Khusus pengembangan: menjalankan test, type-check, lint, dan build terhadap
+    # source di folder ini. Tidak ikut jalan pada `docker compose up` biasa.
+    #   docker compose up -d dev
+    dev:
+        profiles: [dev]
+        build:
+            context: .
+            target: build
+        image: siabsen-seed
+        init: true
+        entrypoint: []
+        command: ['sleep', 'infinity']
+        healthcheck:
+            disable: true
+        environment:
+            # Kunci dummy khusus test; .env milik host sengaja ditutup di bawah
+            # agar hasil test tidak bergantung pada konfigurasi lokal.
+            APP_KEY: 'base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA='
+        volumes:
+            - .:/app
+            - /dev/null:/app/.env:ro
+            - dev-vendor:/app/vendor
+            - dev-node-modules:/app/node_modules
 
 volumes:
     app-storage:
     caddy-data:
     db-data:
+    dev-vendor:
+    dev-node-modules:
