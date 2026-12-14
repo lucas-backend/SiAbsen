@@ -125,10 +125,11 @@ Aturan untuk semua task:
 - **Jangan ubah**: nilai token yang sudah ada; file di `components/ui/`.
 - **Bergantung pada**: -
 - **Kriteria selesai**:
-    - [ ] `bg-brand` dan `text-brand` menghasilkan warna di mode terang dan gelap.
-    - [ ] Elemen `text-foreground` di dalam `StandalonePage` tetap gelap walau `html` ber-class `dark`.
-    - [ ] Tombol kembali `PageHeader` berukuran minimal 44×44px dan bernama aksesibel "Kembali".
+    - [x] `bg-brand` dan `text-brand` menghasilkan warna di mode terang dan gelap.
+    - [x] Elemen `text-foreground` di dalam `StandalonePage` tetap gelap walau `html` ber-class `dark`.
+    - [x] Tombol kembali `PageHeader` berukuran minimal 44×44px dan bernama aksesibel "Kembali".
 - **Estimasi**: M
+- **Catatan eksekusi**: Token warna dipindah ke blok `@theme inline`; tanpa `inline`, `.light` di elemen turunan tidak mengubah `text-foreground`. Diverifikasi lewat CSS hasil build (`.text-foreground{color:var(--foreground)}`); cek visual mode gelap masuk daftar manual.
 
 ### TASK-02: Helper format dan badge status tunggal
 
@@ -144,8 +145,8 @@ Aturan untuk semua task:
 - **Jangan ubah**: enum PHP dan nilai status di database.
 - **Bergantung pada**: -
 - **Kriteria selesai**:
-    - [ ] Kelima status, tiga status pengajuan, dan tiga status lokasi punya label Indonesia.
-    - [ ] `attendanceStatusMeta('TIDAK_HADIR', { ended: false }).label` bernilai "Belum Absen".
+    - [x] Kelima status, tiga status pengajuan, dan tiga status lokasi punya label Indonesia.
+    - [x] `attendanceStatusMeta('TIDAK_HADIR', { ended: false }).label` bernilai "Belum Absen".
 - **Estimasi**: S
 
 ### TASK-03: Locale Indonesia untuk validasi dan auth
