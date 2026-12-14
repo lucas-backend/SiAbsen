@@ -1,5 +1,6 @@
 import { Link, usePage } from '@inertiajs/react';
 import {
+    BookOpen,
     ClipboardCheck,
     FileText,
     LayoutGrid,
@@ -20,6 +21,7 @@ import {
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { dashboard } from '@/routes';
+import subjects from '@/routes/admin/subjects';
 import attendance from '@/routes/attendance';
 import reports from '@/routes/reports';
 import student from '@/routes/student';
@@ -49,6 +51,10 @@ const studentNavItems: NavItem[] = [
     { title: 'Ajukan Izin', href: student.permission(), icon: FileText },
 ];
 
+const adminNavItems: NavItem[] = [
+    { title: 'Mata Pelajaran', href: subjects.index(), icon: BookOpen },
+];
+
 export function AppSidebar() {
     const { auth } = usePage<{ auth?: Auth }>().props;
     const role = auth?.user?.role;
@@ -73,6 +79,9 @@ export function AppSidebar() {
 
             <SidebarContent>
                 <NavMain items={items} />
+                {role === 'ADMIN' && (
+                    <NavMain items={adminNavItems} label="Kelola Data" />
+                )}
             </SidebarContent>
 
             <SidebarFooter>

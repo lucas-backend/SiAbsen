@@ -510,10 +510,11 @@ Aturan untuk semua task:
 - **Jangan ubah**: skema tabel; endpoint JSON yang ada.
 - **Bergantung pada**: TASK-03, TASK-04, TASK-06, TASK-07, TASK-19 (komponen `Pagination`)
 - **Kriteria selesai**:
-    - [ ] Guru dan siswa menerima 403 di semua route `admin.*` (ada test).
-    - [ ] Nama duplikat menampilkan error di bawah field dan isian tetap ada.
-    - [ ] Menghapus mapel yang dipakai menampilkan alasan, bukan 500.
+    - [x] Guru dan siswa menerima 403 di semua route `admin.*` (ada test).
+    - [ ] Nama duplikat menampilkan error di bawah field dan isian tetap ada. _(perlu dicek manual di browser)_
+    - [x] Menghapus mapel yang dipakai menampilkan alasan, bukan 500.
 - **Estimasi**: L
+- **Catatan eksekusi**: Halaman melewati batas (setelah menghapus baris terakhir) dialihkan ke halaman terakhir. Tipe paginator ada di types/admin.ts untuk dipakai TASK-21 s/d 25.
 
 ### TASK-21: Kelola pengguna (server)
 
