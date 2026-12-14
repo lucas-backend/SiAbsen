@@ -208,8 +208,8 @@ Aturan untuk semua task:
 - **Jangan ubah**: signature `apiRequest` dan `firstError`; jangan redirect otomatis karena isian form bisa hilang.
 - **Bergantung pada**: -
 - **Kriteria selesai**:
-    - [ ] QR dengan `session_id` yang tidak ada tidak lagi menampilkan "App\Models\...".
-    - [ ] Dalam mode offline muncul pesan koneksi berbahasa Indonesia.
+    - [x] QR dengan `session_id` yang tidak ada tidak lagi menampilkan "App\Models\...".
+    - [ ] Dalam mode offline muncul pesan koneksi berbahasa Indonesia. _(perlu dicek manual di browser)_
 - **Estimasi**: S
 
 ### TASK-06: Komponen field form dan dialog bersama
