@@ -286,7 +286,7 @@ export default function ReportIndex({
                             periode, siswa, dan status.
                         </p>
                     </div>
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap gap-2">
                         <Button variant="outline" asChild>
                             <Link href={reports.search()}>
                                 <Search /> Pencarian Bertingkat
@@ -300,7 +300,7 @@ export default function ReportIndex({
                     </div>
                 </div>
 
-                <div className="bg-card grid gap-3 rounded-xl border p-4 md:grid-cols-3 lg:grid-cols-6">
+                <div className="bg-card grid gap-3 rounded-xl border p-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
                     <label className="text-muted-foreground flex flex-col gap-1 text-xs font-semibold">
                         Jenjang
                         <select
@@ -311,7 +311,7 @@ export default function ReportIndex({
                                     event.target.value,
                                 )
                             }
-                            className="bg-background h-9 rounded-md border px-2 text-sm"
+                            className="bg-background h-9 w-full min-w-0 rounded-md border px-2 text-sm"
                         >
                             <option value="">Semua jenjang</option>
                             {educationLevels.map((level) => (
@@ -329,7 +329,7 @@ export default function ReportIndex({
                             onChange={(event) =>
                                 updateFilter('class_id', event.target.value)
                             }
-                            className="bg-background h-9 rounded-md border px-2 text-sm"
+                            className="bg-background h-9 w-full min-w-0 rounded-md border px-2 text-sm"
                         >
                             <option value="">Semua kelas</option>
                             {classes.map((item) => (
@@ -347,7 +347,7 @@ export default function ReportIndex({
                             onChange={(event) =>
                                 updateFilter('subject_id', event.target.value)
                             }
-                            className="bg-background h-9 rounded-md border px-2 text-sm"
+                            className="bg-background h-9 w-full min-w-0 rounded-md border px-2 text-sm"
                         >
                             <option value="">Semua mapel</option>
                             {subjects.map((subject) => (
@@ -365,7 +365,7 @@ export default function ReportIndex({
                             onChange={(event) =>
                                 updateFilter('student_id', event.target.value)
                             }
-                            className="bg-background h-9 rounded-md border px-2 text-sm"
+                            className="bg-background h-9 w-full min-w-0 rounded-md border px-2 text-sm"
                             disabled={!filterState.class_id}
                         >
                             <option value="">Semua siswa</option>
@@ -387,7 +387,7 @@ export default function ReportIndex({
                             onChange={(event) =>
                                 updateFilter('status', event.target.value)
                             }
-                            className="bg-background h-9 rounded-md border px-2 text-sm"
+                            className="bg-background h-9 w-full min-w-0 rounded-md border px-2 text-sm"
                         >
                             <option value="">Semua status</option>
                             {statuses.map((status) => (
@@ -398,7 +398,7 @@ export default function ReportIndex({
                         </select>
                     </label>
 
-                    <div className="grid grid-cols-2 gap-2">
+                    <div className="grid grid-cols-2 gap-2 sm:col-span-2 lg:col-span-3 xl:col-span-1">
                         <label className="text-muted-foreground flex flex-col gap-1 text-xs font-semibold">
                             Dari
                             <input
@@ -410,7 +410,7 @@ export default function ReportIndex({
                                         event.target.value,
                                     )
                                 }
-                                className="bg-background h-9 rounded-md border px-2 text-sm"
+                                className="bg-background h-9 w-full min-w-0 rounded-md border px-2 text-sm"
                             />
                         </label>
                         <label className="text-muted-foreground flex flex-col gap-1 text-xs font-semibold">
@@ -421,13 +421,13 @@ export default function ReportIndex({
                                 onChange={(event) =>
                                     updateFilter('date_to', event.target.value)
                                 }
-                                className="bg-background h-9 rounded-md border px-2 text-sm"
+                                className="bg-background h-9 w-full min-w-0 rounded-md border px-2 text-sm"
                             />
                         </label>
                     </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3 md:grid-cols-4 lg:grid-cols-6">
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
                     {[
                         { label: 'Hadir', value: summary?.hadir ?? 0 },
                         { label: 'Terlambat', value: summary?.terlambat ?? 0 },

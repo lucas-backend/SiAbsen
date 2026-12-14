@@ -116,22 +116,24 @@ export default function PermissionForm() {
     return (
         <>
             <Head title="Permintaan Izin - SiAbsen" />
-            <div className="relative mx-auto flex min-h-screen max-w-md flex-col bg-slate-50 font-sans shadow-2xl">
-                <div className="relative flex shrink-0 items-center gap-3 overflow-hidden rounded-b-2xl bg-[#1E3A8A] px-4 pt-12 pb-6">
+            <div className="flex min-h-dvh flex-col bg-slate-50 font-sans">
+                <div className="relative flex shrink-0 items-center gap-3 overflow-hidden rounded-b-2xl bg-[#1E3A8A] pt-12 pb-6 md:rounded-none md:pt-6">
                     <div className="absolute top-0 right-0 -mt-20 -mr-20 h-64 w-64 rounded-full bg-white/5" />
-                    <Link
-                        href={dashboard()}
-                        className="relative z-10 text-white hover:opacity-80"
-                    >
-                        <ChevronLeft size={28} />
-                    </Link>
-                    <div className="relative z-10">
-                        <p className="text-xs font-medium text-blue-100">
-                            Permintaan Izin
-                        </p>
-                        <h1 className="text-xl font-bold tracking-wide text-white">
-                            {user?.name ?? 'Siswa'}
-                        </h1>
+                    <div className="mx-auto flex w-full max-w-2xl items-center gap-3 px-4">
+                        <Link
+                            href={dashboard()}
+                            className="relative z-10 text-white hover:opacity-80"
+                        >
+                            <ChevronLeft size={28} />
+                        </Link>
+                        <div className="relative z-10">
+                            <p className="text-xs font-medium text-blue-100">
+                                Permintaan Izin
+                            </p>
+                            <h1 className="text-xl font-bold tracking-wide text-white">
+                                {user?.name ?? 'Siswa'}
+                            </h1>
+                        </div>
                     </div>
                 </div>
 
@@ -153,7 +155,7 @@ export default function PermissionForm() {
                 ) : (
                     <form
                         onSubmit={handleSubmit}
-                        className="flex flex-1 flex-col justify-between px-5 pt-6 pb-8"
+                        className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-between px-5 pt-6 pb-8 md:my-8 md:flex-none md:rounded-2xl md:border md:border-gray-100 md:bg-white md:p-8 md:shadow-sm"
                     >
                         <div>
                             <div className="mb-6 flex items-center justify-between rounded-xl border border-l-4 border-gray-100 border-l-rose-200 bg-white p-4 shadow-sm">

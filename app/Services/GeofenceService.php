@@ -60,6 +60,13 @@ class GeofenceService
      */
     public function evaluate(AttendanceSession $session, ?float $latitude, ?float $longitude): array
     {
+        if (config('attendance.bypass_location') && app()->isLocal()) {
+            return [
+                'status' => LocationStatus::Sesuai,
+                'distance_meters' => null,
+            ];
+        }
+
         $center = $this->resolveCenter($session);
 
         return $this->classify(

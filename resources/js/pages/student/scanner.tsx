@@ -179,8 +179,8 @@ export default function AttendanceScanner({
         return (
             <>
                 <Head title="Scan QR Absen - SiAbsen" />
-                <div className="relative mx-auto flex min-h-screen max-w-md flex-col justify-between bg-[#4a4a4a] shadow-2xl">
-                    <div className="flex items-center gap-4 px-6 pt-12 text-white">
+                <div className="flex min-h-dvh flex-col justify-between bg-[#4a4a4a]">
+                    <div className="mx-auto flex w-full max-w-5xl items-center gap-4 px-6 pt-12 text-white md:pt-6">
                         <Link
                             href={dashboard()}
                             className="text-white hover:opacity-80"
@@ -190,8 +190,8 @@ export default function AttendanceScanner({
                         <h1 className="text-lg font-medium">Scan QR Absen</h1>
                     </div>
 
-                    <div className="flex flex-1 flex-col items-center justify-center px-6">
-                        <div className="relative flex h-64 w-64 flex-col items-center justify-center overflow-hidden rounded-2xl border-2 border-white/60 bg-black/40 p-1 text-white">
+                    <div className="flex flex-1 flex-col items-center justify-center px-6 py-6">
+                        <div className="relative flex aspect-square w-[min(75vw,55dvh,28rem)] flex-col items-center justify-center overflow-hidden rounded-2xl border-2 border-white/60 bg-black/40 p-1 text-white">
                             <div className="absolute top-2 left-2 z-10 h-6 w-6 rounded-tl-sm border-t-4 border-l-4 border-teal-400" />
                             <div className="absolute top-2 right-2 z-10 h-6 w-6 rounded-tr-sm border-t-4 border-r-4 border-teal-400" />
                             <div className="absolute bottom-2 left-2 z-10 h-6 w-6 rounded-bl-sm border-b-4 border-l-4 border-teal-400" />
@@ -258,7 +258,7 @@ export default function AttendanceScanner({
                         )}
                     </div>
 
-                    <div className="rounded-t-3xl bg-white p-6 pb-10">
+                    <div className="mx-auto w-full rounded-t-3xl bg-white p-6 pb-10 md:mb-8 md:max-w-md md:rounded-3xl md:pb-6">
                         <div className="mb-4 flex items-center justify-center gap-2 rounded-xl border border-gray-300 bg-white py-4 text-gray-800 shadow-xs">
                             <Camera size={20} /> Scan QR Absensi
                         </div>
@@ -321,78 +321,80 @@ export default function AttendanceScanner({
                         : 'Absen Gagal - SiAbsen'
                 }
             />
-            <div className="relative mx-auto flex min-h-screen max-w-md flex-col items-center justify-center bg-white px-6 text-center shadow-2xl">
-                <div className="flex w-full flex-1 flex-col items-center justify-center">
-                    {isSuccess ? (
-                        <div className="mb-8 text-[#1E3A8A]">
-                            <Check size={120} strokeWidth={1} />
-                        </div>
-                    ) : (
-                        <div className="mb-8 flex h-32 w-28 flex-col items-center justify-center rounded-t-full rounded-b-full bg-[#1E3A8A] shadow-lg">
-                            <div className="mb-2 h-12 w-4 rounded-sm bg-white" />
-                            <div className="h-4 w-4 rounded-sm bg-white" />
-                        </div>
-                    )}
+            <div className="flex min-h-dvh flex-col bg-white md:items-center md:justify-center md:bg-slate-100 md:p-8">
+                <div className="flex w-full flex-1 flex-col items-center justify-center px-6 text-center md:max-w-lg md:flex-none md:rounded-3xl md:bg-white md:px-10 md:pt-12 md:shadow-xl">
+                    <div className="flex w-full flex-1 flex-col items-center justify-center">
+                        {isSuccess ? (
+                            <div className="mb-8 text-[#1E3A8A]">
+                                <Check size={120} strokeWidth={1} />
+                            </div>
+                        ) : (
+                            <div className="mb-8 flex h-32 w-28 flex-col items-center justify-center rounded-t-full rounded-b-full bg-[#1E3A8A] shadow-lg">
+                                <div className="mb-2 h-12 w-4 rounded-sm bg-white" />
+                                <div className="h-4 w-4 rounded-sm bg-white" />
+                            </div>
+                        )}
 
-                    <h1 className="mb-4 text-4xl font-bold tracking-tight text-black">
-                        {isSuccess ? successTitle : 'Absen Gagal'}
-                    </h1>
-                    <p className="mb-8 px-2 text-sm font-semibold text-black">
-                        {isSuccess ? successMessage() : failMessage}
-                    </p>
+                        <h1 className="mb-4 text-4xl font-bold tracking-tight text-black">
+                            {isSuccess ? successTitle : 'Absen Gagal'}
+                        </h1>
+                        <p className="mb-8 px-2 text-sm font-semibold text-black">
+                            {isSuccess ? successMessage() : failMessage}
+                        </p>
 
-                    {!isSuccess && (
-                        <div className="mb-8 w-full rounded-xl border border-gray-800 p-4">
-                            <p className="text-xs font-medium text-black">
-                                Percobaan absensi ini telah dicatat. Jika Anda
-                                yakin berada di lokasi yang benar, hubungi guru
-                                Anda.
-                            </p>
-                        </div>
-                    )}
+                        {!isSuccess && (
+                            <div className="mb-8 w-full rounded-xl border border-gray-800 p-4">
+                                <p className="text-xs font-medium text-black">
+                                    Percobaan absensi ini telah dicatat. Jika
+                                    Anda yakin berada di lokasi yang benar,
+                                    hubungi guru Anda.
+                                </p>
+                            </div>
+                        )}
 
-                    {isSuccess && isOutOfRadius && (
-                        <button
-                            type="button"
-                            onClick={() => setShowAlertModal(true)}
-                            className="mb-4 flex items-center gap-1 text-xs font-semibold text-[#1E3A8A] underline"
+                        {isSuccess && isOutOfRadius && (
+                            <button
+                                type="button"
+                                onClick={() => setShowAlertModal(true)}
+                                className="mb-4 flex items-center gap-1 text-xs font-semibold text-[#1E3A8A] underline"
+                            >
+                                <MapPin size={14} /> Lihat Detail Lokasi
+                            </button>
+                        )}
+
+                        {!isSuccess && (
+                            <button
+                                type="button"
+                                onClick={() => setShowAlertModal(true)}
+                                className="mb-4 text-xs font-semibold text-[#1E3A8A] underline"
+                            >
+                                Lihat Peringatan Geofence
+                            </button>
+                        )}
+                    </div>
+
+                    <div className="w-full space-y-3 pb-10">
+                        {!isSuccess && (
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setResult(null);
+                                    setFailMessage('');
+                                    setRestartKey((key) => key + 1);
+                                    setView('scan');
+                                }}
+                                className="w-full rounded-xl border border-[#1E3A8A] py-3.5 font-semibold text-[#1E3A8A] transition-transform active:scale-95"
+                            >
+                                Coba Scan Lagi
+                            </button>
+                        )}
+                        <Link
+                            href={dashboard()}
+                            className="block w-full rounded-xl bg-[#1E3A8A] py-4 text-center font-semibold text-white shadow-md transition-transform active:scale-95"
                         >
-                            <MapPin size={14} /> Lihat Detail Lokasi
-                        </button>
-                    )}
-
-                    {!isSuccess && (
-                        <button
-                            type="button"
-                            onClick={() => setShowAlertModal(true)}
-                            className="mb-4 text-xs font-semibold text-[#1E3A8A] underline"
-                        >
-                            Lihat Peringatan Geofence
-                        </button>
-                    )}
-                </div>
-
-                <div className="w-full space-y-3 pb-10">
-                    {!isSuccess && (
-                        <button
-                            type="button"
-                            onClick={() => {
-                                setResult(null);
-                                setFailMessage('');
-                                setRestartKey((key) => key + 1);
-                                setView('scan');
-                            }}
-                            className="w-full rounded-xl border border-[#1E3A8A] py-3.5 font-semibold text-[#1E3A8A] transition-transform active:scale-95"
-                        >
-                            Coba Scan Lagi
-                        </button>
-                    )}
-                    <Link
-                        href={dashboard()}
-                        className="block w-full rounded-xl bg-[#1E3A8A] py-4 text-center font-semibold text-white shadow-md transition-transform active:scale-95"
-                    >
-                        Kembali ke Beranda
-                    </Link>
+                            Kembali ke Beranda
+                        </Link>
+                    </div>
                 </div>
 
                 <OutOfRangeAlertModal

@@ -128,7 +128,7 @@ export default function ReportSearch({ educationLevels }: PageProps) {
                     </Button>
                 </div>
 
-                <div className="bg-card grid gap-3 rounded-xl border p-4 md:grid-cols-4">
+                <div className="bg-card grid gap-3 rounded-xl border p-4 sm:grid-cols-2 xl:grid-cols-4">
                     <label className="text-muted-foreground flex flex-col gap-1 text-xs font-semibold">
                         Jenjang
                         <select
@@ -137,7 +137,7 @@ export default function ReportSearch({ educationLevels }: PageProps) {
                                 setEducationLevelId(event.target.value);
                                 setClassId('');
                             }}
-                            className="bg-background h-9 rounded-md border px-2 text-sm"
+                            className="bg-background h-9 w-full min-w-0 rounded-md border px-2 text-sm"
                         >
                             <option value="">Semua jenjang</option>
                             {educationLevels.map((level) => (
@@ -153,7 +153,7 @@ export default function ReportSearch({ educationLevels }: PageProps) {
                         <select
                             value={classId}
                             onChange={(event) => setClassId(event.target.value)}
-                            className="bg-background h-9 rounded-md border px-2 text-sm"
+                            className="bg-background h-9 w-full min-w-0 rounded-md border px-2 text-sm"
                         >
                             <option value="">Pilih kelas</option>
                             {classes.map((item) => (
@@ -172,7 +172,7 @@ export default function ReportSearch({ educationLevels }: PageProps) {
                             onChange={(event) =>
                                 setDateFrom(event.target.value)
                             }
-                            className="bg-background h-9 rounded-md border px-2 text-sm"
+                            className="bg-background h-9 w-full min-w-0 rounded-md border px-2 text-sm"
                         />
                     </label>
 
@@ -182,7 +182,7 @@ export default function ReportSearch({ educationLevels }: PageProps) {
                             type="date"
                             value={dateTo}
                             onChange={(event) => setDateTo(event.target.value)}
-                            className="bg-background h-9 rounded-md border px-2 text-sm"
+                            className="bg-background h-9 w-full min-w-0 rounded-md border px-2 text-sm"
                         />
                     </label>
                 </div>

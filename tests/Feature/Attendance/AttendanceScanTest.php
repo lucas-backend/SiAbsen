@@ -8,6 +8,7 @@ use App\Models\ClassStudent;
 use App\Models\SchoolClass;
 use App\Models\TeacherAssignment;
 use App\Models\User;
+use App\Services\AttendanceService;
 use Carbon\CarbonImmutable;
 
 /**
@@ -165,6 +166,24 @@ test('a scan without coordinates is flagged as TIDAK_TERVERIFIKASI', function ()
         ->assertJsonPath('data.location_status', LocationStatus::TidakTerverifikasi->value)
         ->assertJsonPath('data.distance_meters', null);
 });
+
+test('the location bypass applies only in the local environment', function (string $environment, LocationStatus $expected) {
+    ['student' => $student, 'start' => $start, 'session' => $session] = attendanceScanFixture();
+
+    config(['attendance.bypass_location' => true]);
+
+    $this->travelTo($start->addMinutes(5));
+    $this->actingAs($student);
+
+    $this->app['env'] = $environment;
+
+    $record = app(AttendanceService::class)->scan($student, $session);
+
+    expect($record->location_status)->toBe($expected);
+})->with([
+    'local' => ['local', LocationStatus::Sesuai],
+    'production' => ['production', LocationStatus::TidakTerverifikasi],
+]);
 
 test('a scan with a mismatched qr payload is rejected', function () {
     ['student' => $student, 'start' => $start, 'session' => $session] = attendanceScanFixture();

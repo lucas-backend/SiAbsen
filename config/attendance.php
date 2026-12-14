@@ -63,4 +63,16 @@ return [
 
     'default_duration_minutes' => (int) env('ATTENDANCE_DEFAULT_DURATION_MINUTES', 120),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Bypass Verifikasi Lokasi (Development)
+    |--------------------------------------------------------------------------
+    |
+    | Bila `true`, setiap scan dianggap `SESUAI` tanpa memeriksa geofence.
+    | Hanya berlaku saat `APP_ENV=local`; di environment lain diabaikan.
+    |
+    */
+
+    'bypass_location' => (bool) env('ATTENDANCE_BYPASS_LOCATION', false),
+
 ];

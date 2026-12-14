@@ -9,7 +9,117 @@ SiAbsen adalah aplikasi absensi sekolah berbasis web. Aplikasi ini mengelola dat
 - **Database:** PostgreSQL (runtime), SQLite in-memory (test)
 - **Testing & Quality:** Pest/PHPUnit, PHPStan (Larastan), Pint, ESLint/Prettier (via `vp check`)
 
-## Prasyarat
+## Menjalankan dengan Docker
+
+Cara ini tidak memerlukan PHP, Composer, Node.js, maupun PostgreSQL di komputer. Cukup [Docker Desktop](https://www.docker.com/products/docker-desktop/) (Windows/macOS) atau Docker Engine beserta Compose v2 (Linux).
+
+### Mulai cepat
+
+```bash
+git clone https://github.com/lucas-backend/SiAbsen
+cd SiAbsen
+
+# 1. Build image dan jalankan aplikasi + database
+docker compose up -d --build --wait
+
+# 2. Isi data contoh (cukup sekali)
+docker compose run --rm --build seed
+```
+
+Buka `http://localhost:8000`, lalu masuk dengan salah satu [akun default](#akun-default-hasil-seeding), misalnya `admin@siabsen.com` / `password`.
+
+Build pertama memakan waktu beberapa menit. Migrasi database dijalankan otomatis setiap container aplikasi dinyalakan, dan application key dibuat sendiri pada saat pertama kali.
+
+Langkah 2 diperlukan karena aplikasi tidak menyediakan pendaftaran akun: tanpa seeding, belum ada akun untuk login. Bila dijalankan lagi pada database yang sudah berisi akun, seeding dilewati. Untuk mengulang dari kosong: `docker compose down -v`, lalu jalankan kedua langkah di atas.
+
+### Isi stack
+
+| Service | Keterangan                                                    |
+| ------- | ------------------------------------------------------------- |
+| `app`   | Laravel + aset React hasil build, dilayani FrankenPHP (Caddy) |
+| `db`    | PostgreSQL 17, hanya bisa diakses dari dalam jaringan Docker  |
+| `seed`  | Container sekali jalan untuk mengisi data contoh              |
+
+Data disimpan di volume Docker (database, application key, dan sertifikat HTTPS), sehingga tetap ada setelah container dimatikan.
+
+### Konfigurasi
+
+Semua nilai punya default. Untuk mengubahnya, tambahkan baris berikut ke file `.env` di root proyek (buat jika belum ada):
+
+```dotenv
+DOCKER_PORT=8000
+DOCKER_HTTPS_PORT=8443
+# DOCKER_HTTPS_HOST=192.168.1.10   (IP komputer, untuk akses dari HP)
+DOCKER_APP_URL=http://localhost:8000
+DOCKER_DB_PASSWORD=siabsen
+DOCKER_TIMEZONE=Asia/Jakarta
+# DOCKER_APP_KEY=base64:...   (opsional; jika kosong dibuat otomatis)
+```
+
+Terapkan dengan `docker compose up -d --wait`. Variabel `.env` lain (`DB_*`, `APP_*`) milik setup lokal dan tidak dipakai oleh Docker.
+
+`DOCKER_DB_PASSWORD` hanya berlaku saat database pertama kali dibuat. Tentukan sebelum menjalankan stack, terutama bila server bisa diakses orang lain.
+
+### Scan QR dan lokasi dari HP
+
+Browser hanya mengizinkan kamera dan GPS pada `localhost` atau halaman **HTTPS**. Karena itu, `http://192.168.x.x:8000` tidak bisa dipakai untuk memindai dari HP.
+
+1. Cari IP komputer (`ipconfig` di Windows, `ip a` di Linux). HP dan komputer harus berada di jaringan yang sama.
+2. Tambahkan ke `.env`, ganti dengan IP Anda:
+
+    ```dotenv
+    DOCKER_HTTPS_HOST=192.168.1.10
+    ```
+
+3. Jalankan `docker compose up -d --wait`.
+4. Di HP, buka `https://192.168.1.10:8443` (tanpa `:8443` bila `DOCKER_HTTPS_PORT=443`). Jangan pakai `localhost` di HP, karena itu menunjuk ke HP itu sendiri. IP komputer bisa berubah saat pindah jaringan; perbarui nilainya bila itu terjadi.
+
+Sertifikatnya ditandatangani sendiri, sehingga browser akan menampilkan peringatan. Pilih **Lanjutan → Lanjutkan ke situs**. Bila kamera masih ditolak (umumnya di iPhone), pasang sertifikat root di HP:
+
+```bash
+docker compose cp app:/data/caddy/pki/authorities/local/root.crt ./siabsen-root.crt
+```
+
+Jika halaman tidak terbuka dari HP, izinkan Docker pada Windows Firewall.
+
+Untuk server sungguhan, gunakan domain dengan sertifikat resmi.
+
+### Bypass verifikasi lokasi (development)
+
+Agar scan siswa selalu dianggap `SESUAI` tanpa memeriksa lokasi:
+
+```bash
+docker compose -f compose.yaml -f compose.dev.yaml up -d --build --wait
+```
+
+Untuk mematikannya, jalankan `docker compose up -d --wait`. Pada setup lokal tanpa Docker, isi `ATTENDANCE_BYPASS_LOCATION=true` di `.env`. Bypass hanya berlaku saat `APP_ENV=local`. Catatan absensi yang sudah tersimpan tidak berubah.
+
+### Perintah Docker
+
+| Perintah                                  | Keterangan                                |
+| ----------------------------------------- | ----------------------------------------- |
+| `docker compose up -d --wait`             | Menyalakan aplikasi                       |
+| `docker compose up -d --build --wait`     | Build ulang setelah kode berubah          |
+| `docker compose logs -f app`              | Melihat log                               |
+| `docker compose exec app php artisan ...` | Menjalankan perintah artisan              |
+| `docker compose exec db psql -U siabsen`  | Masuk ke database                         |
+| `docker compose down`                     | Mematikan (data tetap tersimpan)          |
+| `docker compose down -v`                  | Mematikan dan **menghapus seluruh data**  |
+
+Backup database:
+
+```bash
+docker compose exec db pg_dump -U siabsen -f /tmp/backup.sql siabsen
+docker compose cp db:/tmp/backup.sql ./backup.sql
+```
+
+### Catatan
+
+- Stack berjalan dengan `APP_ENV=production`. Kata sandi baru yang diubah lewat Settings wajib minimal 12 karakter berisi huruf besar-kecil, angka, dan simbol.
+- Akun hasil seeding memakai password `password`. Ganti sebelum dipakai di luar komputer sendiri.
+- Kode di-_copy_ ke dalam image (tanpa hot reload). Untuk pengembangan, pakai setup lokal di bawah.
+
+## Prasyarat (setup lokal tanpa Docker)
 
 Pastikan perangkat sudah memiliki:
 

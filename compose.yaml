@@ -1,0 +1,80 @@
+# Variabel diawali DOCKER_ agar tidak tertimpa isi .env untuk pengembangan lokal.
+name: siabsen
+
+x-app-env: &app-env
+    APP_NAME: SiAbsen
+    APP_ENV: production
+    APP_DEBUG: "false"
+    APP_KEY: ${DOCKER_APP_KEY:-}
+    APP_URL: ${DOCKER_APP_URL:-http://localhost:8000}
+    LOG_CHANNEL: stderr
+    LOG_LEVEL: info
+    DB_CONNECTION: pgsql
+    DB_HOST: db
+    DB_PORT: "5432"
+    DB_DATABASE: siabsen
+    DB_USERNAME: siabsen
+    DB_PASSWORD: ${DOCKER_DB_PASSWORD:-siabsen}
+    SESSION_DRIVER: database
+    CACHE_STORE: database
+    QUEUE_CONNECTION: database
+    MAIL_MAILER: log
+    ATTENDANCE_TIMEZONE: ${DOCKER_TIMEZONE:-Asia/Jakarta}
+
+services:
+    app:
+        build:
+            context: .
+            target: app
+        image: siabsen-app
+        restart: unless-stopped
+        depends_on:
+            db:
+                condition: service_healthy
+        environment:
+            <<: *app-env
+            SERVER_NAME: ":80, https://localhost${DOCKER_HTTPS_HOST:+, https://${DOCKER_HTTPS_HOST}}"
+            # disable_redirects: port HTTP tetap bisa dipakai tanpa dialihkan ke HTTPS
+            CADDY_GLOBAL_OPTIONS: "default_sni ${DOCKER_HTTPS_HOST:-localhost}\nauto_https disable_redirects"
+        ports:
+            - "${DOCKER_PORT:-8000}:80"
+            - "${DOCKER_HTTPS_PORT:-8443}:443"
+        volumes:
+            - app-storage:/app/storage/app
+            - caddy-data:/data
+
+    db:
+        image: postgres:17-alpine
+        restart: unless-stopped
+        environment:
+            POSTGRES_DB: siabsen
+            POSTGRES_USER: siabsen
+            POSTGRES_PASSWORD: ${DOCKER_DB_PASSWORD:-siabsen}
+        volumes:
+            - db-data:/var/lib/postgresql/data
+        healthcheck:
+            test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "siabsen", "-d", "siabsen"]
+            interval: 5s
+            timeout: 5s
+            retries: 20
+
+    # Sekali jalan: docker compose run --rm seed
+    seed:
+        profiles: [tools]
+        build:
+            context: .
+            target: build
+        image: siabsen-seed
+        depends_on:
+            app:
+                condition: service_healthy
+        environment: *app-env
+        entrypoint: ["siabsen-entrypoint"]
+        command: ["php", "artisan", "db:seed", "--force"]
+        volumes:
+            - app-storage:/app/storage/app
+
+volumes:
+    app-storage:
+    caddy-data:
+    db-data:

@@ -20,6 +20,13 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
+        // Aman dijalankan ulang: lewati bila database sudah berisi akun.
+        if (User::query()->exists()) {
+            $this->command?->warn('Database sudah berisi data, seeding dilewati.');
+
+            return;
+        }
+
         // 1. School geofence setting
         SchoolSetting::factory()->create([
             'name' => 'SMP Negeri 1 Jakarta',
