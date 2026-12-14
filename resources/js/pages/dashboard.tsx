@@ -1,71 +1,117 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Head, Link, usePage } from '@inertiajs/react';
-import { ArrowRight, Camera, LogOut, QrCode, UserCheck } from 'lucide-react';
-import { apiRequest } from '@/lib/api';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
+import {
+    ArrowRight,
+    Camera,
+    LogOut,
+    QrCode,
+    Settings,
+    UserCheck,
+} from 'lucide-react';
+import StandalonePage from '@/components/standalone-page';
+import StatusBadge from '@/components/status-badge';
+import { Skeleton } from '@/components/ui/skeleton';
+import { ApiError, apiRequest } from '@/lib/api';
+import { attendanceStatusMeta } from '@/lib/attendance-status';
+import type { StatusMeta } from '@/lib/attendance-status';
+import { formatDuration, formatLongDate, formatRange } from '@/lib/format';
 import { logout } from '@/routes';
 import attendance from '@/routes/attendance';
+import { edit as editProfile } from '@/routes/profile';
 import reports from '@/routes/reports';
 import student from '@/routes/student';
 import teacher from '@/routes/teacher';
 import type {
-    AttendanceRecordStatus,
     AttendanceSession,
     Auth,
     StudentAttendanceHistoryItem,
 } from '@/types';
 
-type TimelineItem = {
+const RELOAD_INTERVAL_MS = 60_000;
+
+type TodaySession = {
     id: number;
     title: string;
     subtitle: string;
-    time: string;
-    label: string;
-    color: string;
-    active: boolean;
+    startAt: string;
+    endAt: string;
+    opensAt: string;
+    /** Hanya untuk siswa. */
+    status?: StudentAttendanceHistoryItem['status'];
 };
 
-function formatClock(iso: string): string {
-    return new Date(iso).toLocaleTimeString('id-ID', {
-        hour: '2-digit',
-        minute: '2-digit',
-    });
+/** Tanggal hari ini menurut zona waktu sekolah, format YYYY-MM-DD. */
+function todayInSchool(): string {
+    return new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Jakarta',
+    }).format(new Date());
 }
 
-function formatRange(start: string, end: string): string {
-    return `${formatClock(start)}-${formatClock(end)}`;
+function isActive(session: TodaySession, now: number): boolean {
+    return (
+        new Date(session.opensAt).getTime() <= now &&
+        now <= new Date(session.endAt).getTime()
+    );
 }
 
-function formatDuration(milliseconds: number): string {
-    const totalSeconds = Math.max(0, Math.floor(milliseconds / 1000));
-    const hours = Math.floor(totalSeconds / 3600);
-    const minutes = Math.floor((totalSeconds % 3600) / 60);
-    const seconds = totalSeconds % 60;
-    const pad = (value: number) => String(value).padStart(2, '0');
+function badgeFor(session: TodaySession, now: number): StatusMeta {
+    const ended = now > new Date(session.endAt).getTime();
 
-    return `${pad(hours)}:${pad(minutes)}:${pad(seconds)}`;
-}
-
-function statusMeta(status: AttendanceRecordStatus): {
-    label: string;
-    color: string;
-} {
-    switch (status) {
-        case 'HADIR':
-            return { label: 'Hadir', color: 'bg-emerald-100 text-emerald-700' };
-        case 'TERLAMBAT':
-            return { label: 'Terlambat', color: 'bg-amber-100 text-amber-700' };
-        case 'IZIN':
-            return { label: 'Izin', color: 'bg-gray-200 text-gray-600' };
-        case 'SAKIT':
-            return { label: 'Sakit', color: 'bg-gray-200 text-gray-600' };
-        default:
-            return { label: 'Belum', color: 'bg-rose-100 text-rose-700' };
+    if (session.status) {
+        return attendanceStatusMeta(session.status, { ended });
     }
+
+    if (isActive(session, now)) {
+        return {
+            label: 'Aktif',
+            className: 'bg-emerald-100 text-emerald-700',
+        };
+    }
+
+    return {
+        label: ended ? 'Selesai' : 'Akan Datang',
+        className: 'bg-gray-200 text-gray-700',
+    };
 }
 
-function withinWindow(start: string, end: string, now: number): boolean {
-    return new Date(start).getTime() <= now && now <= new Date(end).getTime();
+async function fetchToday(isStudent: boolean): Promise<TodaySession[]> {
+    const query = { date: todayInSchool() };
+
+    if (isStudent) {
+        const response = await apiRequest<{
+            data: StudentAttendanceHistoryItem[];
+        }>(attendance.me.url({ query }));
+
+        return response.data.map((item) => ({
+            id: item.session_id,
+            title: item.subject_name ?? 'Sesi Absensi',
+            subtitle: item.class_name ?? '-',
+            startAt: item.start_at,
+            endAt: item.end_at,
+            opensAt: item.scan_opens_at,
+            status: item.status,
+        }));
+    }
+
+    const response = await apiRequest<{ data: AttendanceSession[] }>(
+        attendance.sessions.index.url({ query }),
+    );
+
+    return response.data.map((session) => ({
+        id: session.id,
+        title: session.subject_name ?? 'Sesi Absensi',
+        subtitle: session.class_name ?? '-',
+        startAt: session.start_at,
+        endAt: session.end_at,
+        opensAt: session.scan_opens_at,
+    }));
 }
+
+const quickLinkClass =
+    'flex min-h-11 items-center justify-between gap-2 rounded-xl border border-gray-100 bg-white p-3 text-xs font-semibold text-brand shadow-xs hover:bg-blue-50/50';
+
+const headerButtonClass =
+    'flex size-11 items-center justify-center rounded-full text-blue-100 hover:bg-white/10 hover:text-white';
 
 export default function Dashboard() {
     const { auth } = usePage<{ auth?: Auth }>().props;
@@ -79,8 +125,9 @@ export default function Dashboard() {
           : 'Admin';
 
     const [now, setNow] = useState(() => Date.now());
-    const [history, setHistory] = useState<StudentAttendanceHistoryItem[]>([]);
-    const [sessions, setSessions] = useState<AttendanceSession[]>([]);
+    const [sessions, setSessions] = useState<TodaySession[]>([]);
+    const [isLoading, setIsLoading] = useState(true);
+    const [error, setError] = useState<string | null>(null);
 
     useEffect(() => {
         const timer = window.setInterval(() => setNow(Date.now()), 1000);
@@ -88,133 +135,92 @@ export default function Dashboard() {
         return () => window.clearInterval(timer);
     }, []);
 
+    const load = useCallback(async () => {
+        try {
+            const data = await fetchToday(isStudent);
+
+            setSessions(
+                [...data].sort(
+                    (a, b) =>
+                        new Date(a.startAt).getTime() -
+                        new Date(b.startAt).getTime(),
+                ),
+            );
+            setError(null);
+        } catch (requestError) {
+            setError(
+                requestError instanceof ApiError
+                    ? requestError.message
+                    : 'Gagal memuat jadwal hari ini.',
+            );
+        } finally {
+            setIsLoading(false);
+        }
+    }, [isStudent]);
+
     useEffect(() => {
-        let cancelled = false;
+        void load();
 
-        const load = async () => {
-            try {
-                if (isStudent) {
-                    const response = await apiRequest<{
-                        data: StudentAttendanceHistoryItem[];
-                    }>(attendance.me().url);
-
-                    if (!cancelled) {
-                        setHistory(response.data);
-                    }
-                } else {
-                    const response = await apiRequest<{
-                        data: AttendanceSession[];
-                    }>(attendance.sessions.index().url);
-
-                    if (!cancelled) {
-                        setSessions(response.data);
-                    }
-                }
-            } catch {
-                // Dashboard tetap tampil walau data gagal dimuat.
+        const timer = window.setInterval(() => void load(), RELOAD_INTERVAL_MS);
+        const reloadWhenVisible = () => {
+            if (document.visibilityState === 'visible') {
+                void load();
             }
         };
 
-        void load();
+        document.addEventListener('visibilitychange', reloadWhenVisible);
 
         return () => {
-            cancelled = true;
+            window.clearInterval(timer);
+            document.removeEventListener('visibilitychange', reloadWhenVisible);
         };
-    }, [isStudent]);
+    }, [load]);
 
-    const timeline = useMemo<TimelineItem[]>(() => {
-        if (isStudent) {
-            return history.slice(0, 5).map((item) => {
-                const meta = statusMeta(item.status);
+    const retry = () => {
+        setIsLoading(true);
+        void load();
+    };
 
-                return {
-                    id: item.session_id,
-                    title: 'Sesi Absensi',
-                    subtitle: new Date(item.session_date).toLocaleDateString(
-                        'id-ID',
-                        { day: 'numeric', month: 'short', year: 'numeric' },
-                    ),
-                    time: formatRange(item.start_at, item.end_at),
-                    label: meta.label,
-                    color: meta.color,
-                    active: withinWindow(item.start_at, item.end_at, now),
-                };
-            });
-        }
-
-        return sessions.slice(0, 5).map((session) => {
-            const active = withinWindow(session.start_at, session.end_at, now);
-            const finished = now > new Date(session.end_at).getTime();
-
-            return {
-                id: session.id,
-                title: session.class_name ?? 'Sesi Absensi',
-                subtitle: new Date(session.session_date).toLocaleDateString(
-                    'id-ID',
-                    { day: 'numeric', month: 'short', year: 'numeric' },
-                ),
-                time: formatRange(session.start_at, session.end_at),
-                label: active ? 'Aktif' : finished ? 'Selesai' : 'Akan Datang',
-                color: active
-                    ? 'bg-emerald-100 text-emerald-700'
-                    : 'bg-gray-200 text-gray-500',
-                active,
-            };
-        });
-    }, [isStudent, history, sessions, now]);
-
-    const activeStudent = history.find((item) =>
-        withinWindow(item.start_at, item.end_at, now),
+    const activeSession = useMemo(
+        () => sessions.find((session) => isActive(session, now)),
+        [sessions, now],
     );
-    const activeTeacher = sessions.find((session) =>
-        withinWindow(session.start_at, session.end_at, now),
-    );
-
-    const activeTitle = isStudent
-        ? 'Sesi Absensi'
-        : (activeTeacher?.class_name ?? 'Belum Ada Kelas');
-    const activeSubtitle = isStudent
-        ? (activeStudent?.session_date ?? 'Tidak ada sesi berlangsung')
-        : activeTeacher
-          ? 'Sesi absensi kelas'
-          : 'Tidak ada sesi berlangsung';
-    const activeEndAt = isStudent
-        ? activeStudent?.end_at
-        : activeTeacher?.end_at;
-    const remaining = activeEndAt
-        ? formatDuration(new Date(activeEndAt).getTime() - now)
-        : '--:--';
 
     return (
         <>
-            <Head title="Dashboard - SiAbsen" />
-            <div className="min-h-dvh bg-slate-50 pb-8 font-sans">
-                <div className="relative overflow-hidden rounded-br-[80px] bg-[#1E3A8A] pt-12 pb-16 md:pt-8">
+            <Head title="Beranda" />
+            <StandalonePage className="pb-8">
+                <div className="bg-brand relative overflow-hidden rounded-br-[80px] pt-12 pb-16 md:pt-8">
                     <div className="absolute top-0 right-0 -mt-20 -mr-20 h-64 w-64 rounded-full bg-white/5" />
 
                     <div className="mx-auto w-full max-w-6xl px-6 lg:px-8">
                         <div className="relative z-10 mb-4 flex items-center justify-between">
-                            <span className="flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[11px] font-medium text-white">
-                                <UserCheck size={13} />
+                            <span className="flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-medium text-white">
+                                <UserCheck size={13} aria-hidden="true" />
                                 {roleLabel}
                             </span>
-                            <Link
-                                href={logout()}
-                                as="button"
-                                className="p-1 text-blue-200 hover:text-white"
-                                title="Keluar"
-                            >
-                                <LogOut size={18} />
-                            </Link>
+                            <div className="-mr-2 flex items-center">
+                                <Link
+                                    href={editProfile()}
+                                    className={headerButtonClass}
+                                    aria-label="Pengaturan akun"
+                                >
+                                    <Settings size={20} aria-hidden="true" />
+                                </Link>
+                                <Link
+                                    href={logout()}
+                                    as="button"
+                                    className={headerButtonClass}
+                                    aria-label="Keluar"
+                                    onClick={() => router.flushAll()}
+                                >
+                                    <LogOut size={20} aria-hidden="true" />
+                                </Link>
+                            </div>
                         </div>
 
                         <p className="text-sm font-medium text-blue-100">
-                            {new Date().toLocaleDateString('id-ID', {
-                                weekday: 'long',
-                                day: 'numeric',
-                                month: 'short',
-                                year: 'numeric',
-                            })}
+                            {formatLongDate(new Date(now))}
                         </p>
                         <h1 className="mt-1 text-2xl font-bold text-white md:text-3xl">
                             Selamat Datang, {user?.name ?? 'Pengguna'}
@@ -225,165 +231,222 @@ export default function Dashboard() {
                 <div className="mx-auto w-full max-w-6xl lg:grid lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:items-start lg:gap-4 lg:px-3">
                     <div>
                         <div className="relative z-10 -mt-10 px-5">
-                            <div className="rounded-2xl border border-blue-800 bg-[#254BA0] p-5 shadow-lg">
-                                <div className="mb-6 flex items-start justify-between">
-                                    <div>
-                                        <p className="text-xs tracking-wider text-blue-200">
-                                            SEDANG BERLANGSUNG
+                            <div className="bg-brand-surface rounded-2xl border border-blue-800 p-5 shadow-lg">
+                                <div className="mb-6 flex items-start justify-between gap-3">
+                                    <div className="min-w-0">
+                                        <p className="text-xs tracking-wider text-blue-100">
+                                            {activeSession
+                                                ? 'SEDANG BERLANGSUNG'
+                                                : 'SAAT INI'}
                                         </p>
                                         <h2 className="mt-1 text-2xl font-bold text-white">
-                                            {activeTitle}
+                                            {activeSession?.title ??
+                                                (isLoading
+                                                    ? 'Memuat...'
+                                                    : 'Tidak ada sesi berlangsung')}
                                         </h2>
-                                        <p className="mt-1 text-sm text-blue-200">
-                                            {activeSubtitle}
-                                        </p>
+                                        {activeSession && (
+                                            <p className="mt-1 text-sm text-blue-100">
+                                                {activeSession.subtitle} ·{' '}
+                                                {formatRange(
+                                                    activeSession.startAt,
+                                                    activeSession.endAt,
+                                                )}
+                                            </p>
+                                        )}
                                     </div>
-                                    <div className="rounded-lg border border-[#2e5bbd] bg-[#1c3a82] px-3 py-2 text-center">
-                                        <p className="text-[10px] text-blue-200">
-                                            Sisa Waktu
-                                        </p>
-                                        <p className="text-lg font-bold text-teal-400">
-                                            {remaining}
-                                        </p>
-                                    </div>
+                                    {activeSession && (
+                                        <div className="shrink-0 rounded-lg border border-[#2e5bbd] bg-[#1c3a82] px-3 py-2 text-center">
+                                            <p className="text-xs text-blue-100">
+                                                Sisa Waktu
+                                            </p>
+                                            <p className="text-lg font-bold text-teal-300">
+                                                {formatDuration(
+                                                    new Date(
+                                                        activeSession.endAt,
+                                                    ).getTime() - now,
+                                                )}
+                                            </p>
+                                        </div>
+                                    )}
                                 </div>
 
-                                {isStudent ? (
-                                    <Link
-                                        href={student.scan()}
-                                        className="flex w-full items-center justify-center gap-2 rounded-xl bg-white py-3.5 font-semibold text-gray-800 shadow-md transition-transform active:scale-95"
-                                    >
+                                <Link
+                                    href={
+                                        isStudent
+                                            ? student.scan()
+                                            : teacher.class()
+                                    }
+                                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-white py-3.5 font-semibold text-gray-800 shadow-md transition-transform active:scale-95"
+                                >
+                                    {isStudent ? (
                                         <Camera
                                             size={20}
-                                            className="text-gray-500"
-                                        />{' '}
-                                        Scan QR Absensi
-                                    </Link>
-                                ) : (
-                                    <Link
-                                        href={teacher.class()}
-                                        className="flex w-full items-center justify-center gap-2 rounded-xl bg-white py-3.5 font-semibold text-gray-800 shadow-md transition-transform active:scale-95"
-                                    >
+                                            className="text-gray-600"
+                                            aria-hidden="true"
+                                        />
+                                    ) : (
                                         <QrCode
                                             size={20}
-                                            className="text-gray-500"
-                                        />{' '}
-                                        Generate QR Code
-                                    </Link>
-                                )}
+                                            className="text-gray-600"
+                                            aria-hidden="true"
+                                        />
+                                    )}
+                                    {isStudent
+                                        ? 'Scan QR Absensi'
+                                        : 'Buka QR Kelas'}
+                                </Link>
                             </div>
                         </div>
 
-                        <div className="mt-4 grid grid-cols-2 gap-3 px-5 md:grid-cols-4 lg:grid-cols-2">
-                            <Link
-                                href={student.scan()}
-                                className="flex items-center justify-between rounded-xl border border-gray-100 bg-white p-3 text-xs font-semibold text-[#1E3A8A] shadow-xs hover:bg-blue-50/50"
-                            >
-                                <span>Halaman Scan QR</span>
-                                <ArrowRight size={14} />
-                            </Link>
-                            <Link
-                                href={teacher.class()}
-                                className="flex items-center justify-between rounded-xl border border-gray-100 bg-white p-3 text-xs font-semibold text-[#1E3A8A] shadow-xs hover:bg-blue-50/50"
-                            >
-                                <span>Tampilan Guru</span>
-                                <ArrowRight size={14} />
-                            </Link>
-                            {!isStudent && (
+                        <div className="mt-4 grid grid-cols-2 gap-3 px-5">
+                            {isStudent ? (
                                 <Link
-                                    href={reports.index()}
-                                    className="flex items-center justify-between rounded-xl border border-gray-100 bg-white p-3 text-xs font-semibold text-[#1E3A8A] shadow-xs hover:bg-blue-50/50"
+                                    href={student.permission()}
+                                    className={quickLinkClass}
                                 >
-                                    <span>Rekap Absensi</span>
-                                    <ArrowRight size={14} />
+                                    <span>Ajukan Izin</span>
+                                    <ArrowRight size={14} aria-hidden="true" />
                                 </Link>
-                            )}
-                            {!isStudent && (
-                                <Link
-                                    href={attendance.requests.review.page()}
-                                    className="flex items-center justify-between rounded-xl border border-gray-100 bg-white p-3 text-xs font-semibold text-[#1E3A8A] shadow-xs hover:bg-blue-50/50"
-                                >
-                                    <span>Persetujuan Izin</span>
-                                    <ArrowRight size={14} />
-                                </Link>
+                            ) : (
+                                <>
+                                    <Link
+                                        href={reports.index()}
+                                        className={quickLinkClass}
+                                    >
+                                        <span>Rekap Absensi</span>
+                                        <ArrowRight
+                                            size={14}
+                                            aria-hidden="true"
+                                        />
+                                    </Link>
+                                    <Link
+                                        href={attendance.requests.review.page()}
+                                        className={quickLinkClass}
+                                    >
+                                        <span>Persetujuan Izin</span>
+                                        <ArrowRight
+                                            size={14}
+                                            aria-hidden="true"
+                                        />
+                                    </Link>
+                                </>
                             )}
                         </div>
                     </div>
 
-                    <div className="mt-6 px-5 lg:mt-6">
-                        <div className="mb-4 flex items-center justify-between">
-                            <h3 className="font-bold text-[#1E3A8A]">
-                                Jadwal Hari Ini
-                            </h3>
-                            {isStudent && (
-                                <Link
-                                    href={student.permission()}
-                                    className="text-xs font-semibold text-blue-600 hover:underline"
-                                >
-                                    + Buat Izin
-                                </Link>
-                            )}
-                        </div>
+                    <div className="mt-6 px-5">
+                        <h3 className="text-brand mb-4 font-bold">
+                            Jadwal Hari Ini
+                        </h3>
 
-                        {timeline.length === 0 ? (
-                            <p className="py-6 text-center text-xs text-gray-400">
-                                Belum ada jadwal absensi.
-                            </p>
+                        {error && (
+                            <div
+                                role="alert"
+                                className="mb-4 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700"
+                            >
+                                <p>{error}</p>
+                                <button
+                                    type="button"
+                                    onClick={retry}
+                                    className="mt-2 min-h-11 font-semibold underline"
+                                >
+                                    Coba lagi
+                                </button>
+                            </div>
+                        )}
+
+                        {isLoading ? (
+                            <div className="space-y-3" aria-busy="true">
+                                <span className="sr-only">
+                                    Memuat jadwal...
+                                </span>
+                                <Skeleton className="h-20 w-full rounded-xl" />
+                                <Skeleton className="h-20 w-full rounded-xl" />
+                            </div>
+                        ) : sessions.length === 0 ? (
+                            !error && (
+                                <div className="py-6 text-center text-sm text-gray-600">
+                                    <p>
+                                        {isStudent
+                                            ? 'Belum ada sesi hari ini. Sesi muncul setelah guru membukanya.'
+                                            : 'Belum ada sesi hari ini.'}
+                                    </p>
+                                    {!isStudent && (
+                                        <Link
+                                            href={teacher.class()}
+                                            className="text-brand mt-2 inline-flex min-h-11 items-center font-semibold underline"
+                                        >
+                                            Buka Sesi
+                                        </Link>
+                                    )}
+                                </div>
+                            )
                         ) : (
                             <div className="relative ml-3 space-y-4 border-l-2 border-gray-200 pb-6">
-                                {timeline.map((item) => (
-                                    <div
-                                        key={item.id}
-                                        className="relative pl-6"
-                                    >
-                                        <span
-                                            className={`absolute top-4 -left-[7px] h-3 w-3 rounded-full border-2 border-white ${
-                                                item.active
-                                                    ? 'bg-blue-600'
-                                                    : item.label === 'Hadir'
-                                                      ? 'bg-teal-400'
-                                                      : 'bg-gray-300'
-                                            }`}
-                                        />
+                                {sessions.map((session) => {
+                                    const active = isActive(session, now);
+
+                                    return (
                                         <div
-                                            className={`flex items-center justify-between rounded-xl p-4 ${
-                                                item.active
-                                                    ? 'border border-blue-100 bg-white shadow-sm'
-                                                    : 'bg-transparent'
-                                            }`}
+                                            key={session.id}
+                                            className="relative pl-6"
                                         >
-                                            <div>
-                                                <h4
-                                                    className={`font-bold ${
-                                                        item.active
-                                                            ? 'text-blue-600'
-                                                            : 'text-teal-600'
-                                                    }`}
-                                                >
-                                                    {item.title}
-                                                </h4>
-                                                <p className="mt-1 text-xs text-gray-500">
-                                                    {item.subtitle}
-                                                </p>
-                                            </div>
-                                            <div className="text-right">
-                                                <p className="mb-1 text-[10px] text-gray-400">
-                                                    {item.time}
-                                                </p>
-                                                <span
-                                                    className={`rounded-md px-3 py-1 text-[10px] font-bold ${item.color}`}
-                                                >
-                                                    {item.label}
-                                                </span>
+                                            <span
+                                                aria-hidden="true"
+                                                className={`absolute top-4 -left-[7px] h-3 w-3 rounded-full border-2 border-white ${
+                                                    active
+                                                        ? 'bg-blue-600'
+                                                        : session.status ===
+                                                            'HADIR'
+                                                          ? 'bg-teal-400'
+                                                          : 'bg-gray-300'
+                                                }`}
+                                            />
+                                            <div
+                                                className={`flex items-center justify-between gap-3 rounded-xl p-4 ${
+                                                    active
+                                                        ? 'border border-blue-100 bg-white shadow-sm'
+                                                        : 'bg-transparent'
+                                                }`}
+                                            >
+                                                <div className="min-w-0">
+                                                    <h4
+                                                        className={`font-bold ${
+                                                            active
+                                                                ? 'text-blue-700'
+                                                                : 'text-teal-700'
+                                                        }`}
+                                                    >
+                                                        {session.title}
+                                                    </h4>
+                                                    <p className="mt-1 text-xs text-gray-600">
+                                                        {session.subtitle}
+                                                    </p>
+                                                </div>
+                                                <div className="shrink-0 text-right">
+                                                    <p className="mb-1 text-xs text-gray-600">
+                                                        {formatRange(
+                                                            session.startAt,
+                                                            session.endAt,
+                                                        )}
+                                                    </p>
+                                                    <StatusBadge
+                                                        {...badgeFor(
+                                                            session,
+                                                            now,
+                                                        )}
+                                                    />
+                                                </div>
                                             </div>
                                         </div>
-                                    </div>
-                                ))}
+                                    );
+                                })}
                             </div>
                         )}
                     </div>
                 </div>
-            </div>
+            </StandalonePage>
         </>
     );
 }

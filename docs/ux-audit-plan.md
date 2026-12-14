@@ -348,10 +348,10 @@ Aturan untuk semua task:
 - **Jangan ubah**: route `dashboard`, gaya visual header biru.
 - **Bergantung pada**: TASK-01, TASK-02, TASK-05, TASK-11
 - **Kriteria selesai**:
-    - [ ] Tidak ada tautan di dashboard siswa atau guru yang berujung 403.
-    - [ ] Sesi kemarin tidak muncul di "Jadwal Hari Ini".
-    - [ ] Dalam mode offline muncul pesan error dan "Coba lagi", bukan "Belum ada jadwal".
-    - [ ] Siswa bisa mencapai halaman ganti kata sandi dari dashboard.
+    - [x] Tidak ada tautan di dashboard siswa atau guru yang berujung 403.
+    - [x] Sesi kemarin tidak muncul di "Jadwal Hari Ini".
+    - [ ] Dalam mode offline muncul pesan error dan "Coba lagi", bukan "Belum ada jadwal". _(perlu dicek manual di browser)_
+    - [x] Siswa bisa mencapai halaman ganti kata sandi dari dashboard.
 - **Estimasi**: L
 
 ### TASK-13: Tutup, batalkan, dan cegah sesi ganda (server)
