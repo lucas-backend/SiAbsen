@@ -166,6 +166,7 @@ return [
         'current_password' => 'kata sandi saat ini',
         'date_from' => 'tanggal awal',
         'date_to' => 'tanggal akhir',
+        'education_level_id' => 'jenjang',
         'email' => 'email',
         'end_at' => 'waktu selesai',
         'name' => 'nama',
@@ -173,8 +174,10 @@ return [
         'phone' => 'nomor telepon',
         'reason' => 'alasan',
         'requested_status' => 'jenis pengajuan',
+        'role' => 'peran',
         'session_id' => 'sesi absensi',
         'start_at' => 'waktu mulai',
+        'student_number' => 'NIS',
     ],
 
 ];

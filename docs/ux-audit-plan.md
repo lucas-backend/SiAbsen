@@ -529,10 +529,11 @@ Aturan untuk semua task:
 - **Jangan ubah**: `ProfileController`, Fortify.
 - **Bergantung pada**: TASK-20
 - **Kriteria selesai**:
-    - [ ] Test: membuat siswa menghasilkan `users` dan `student_profiles`; kegagalan salah satunya membatalkan keduanya.
-    - [ ] Test: pengguna bisa login dengan kata sandi hasil reset admin.
-    - [ ] Test: admin terakhir tidak bisa dihapus.
+    - [x] Test: membuat siswa menghasilkan `users` dan `student_profiles`; kegagalan salah satunya membatalkan keduanya.
+    - [x] Test: pengguna bisa login dengan kata sandi hasil reset admin.
+    - [x] Test: admin terakhir tidak bisa dihapus.
 - **Estimasi**: M
+- **Catatan eksekusi**: Penghapusan juga ditolak untuk pengguna yang punya catatan kehadiran atau pernah membuka sesi (semua foreign key restrict ke users). Reset kata sandi sekaligus mengganti remember_token. Halaman admin/users/index dan form dibuat di TASK-22.
 
 ### TASK-22: Kelola pengguna (UI)
 
