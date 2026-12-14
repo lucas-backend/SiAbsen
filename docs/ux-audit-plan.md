@@ -751,6 +751,7 @@ Aturan untuk semua task:
 - **Estimasi**: M
 
 ---
+
 - **Catatan eksekusi**: Grep sudah kosong sejak task sebelumnya. formatMonth dipindah dari history.tsx ke lib/format.ts dan tipe AuthLayoutProps yang yatim dihapus. Warna dekoratif di dashboard.tsx dan scanner.tsx dibiarkan. alert-error.tsx, text-link.tsx, dan hooks/use-clipboard.ts juga tidak diimpor, tetapi tidak ada dalam daftar task sehingga tidak dihapus.
 
 ## 4. Konvensi untuk pelaksana
@@ -827,18 +828,18 @@ Diambil dari pola yang sudah ada di project. Item bertanda _(baru)_ dibuat di Fa
 
 ### Status per 14 Desember 2026
 
-| Task             | Status                                         |
-| ---------------- | ---------------------------------------------- |
-| TASK-01 s/d 31   | Selesai, satu commit per task di `ux-overhaul` |
-| TASK-32, TASK-33 | Belum dikerjakan                               |
-| Laporan akhir    | Belum ditulis (`docs/ux-final-report.md`)      |
-| Task BLOCKED     | Tidak ada                                      |
+| Task           | Status                                         |
+| -------------- | ---------------------------------------------- |
+| TASK-01 s/d 33 | Selesai, satu commit per task di `ux-overhaul` |
+| Laporan akhir  | [ux-final-report.md](ux-final-report.md)       |
+| Task BLOCKED   | Tidak ada                                      |
 
-Hasil pengecekan terakhir (setelah TASK-31): Pint lulus, `types:check` lulus, `npm run check`
-lulus, build lulus, `php artisan test` 136 lulus dan 8 dilewati, PHPStan 1 error.
+Hasil pengecekan terakhir (setelah TASK-33): Pint lulus, `types:check` lulus, `npm run check`
+lulus, build lulus, `php artisan test` 136 lulus dan 8 dilewati (SQLite dan PostgreSQL 17),
+PHPStan 1 error.
 
 Kriteria yang masih kosong di atas dan bertanda _(perlu dicek manual di browser)_ belum diuji di
-browser. Itu sumber daftar "Perlu dicek manual" untuk laporan akhir.
+browser. Daftarnya ada di laporan akhir.
 
 ### Baseline sebelum perubahan
 
@@ -862,7 +863,7 @@ Rincian per task ada di baris "Catatan eksekusi" masing-masing.
 
 - Service `app` memakai image produksi, jadi perubahan baru terlihat setelah
   `docker compose up -d --build`.
-- Test hanya dijalankan di SQLite; CI juga menjalankan PostgreSQL.
+- Test per task dijalankan di SQLite; PostgreSQL hanya dicek sekali di akhir.
 - Project belum punya test runner frontend.
 - Teks pemindai menyuruh siswa minta guru mencatat kehadiran (mengikuti rencana), padahal fitur
   catat manual belum ada.
