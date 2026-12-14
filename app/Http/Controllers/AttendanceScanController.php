@@ -57,6 +57,7 @@ class AttendanceScanController extends Controller
             'longitude' => $record->longitude,
             'distance_meters' => $record->distance_meters,
             'location_status' => $record->location_status?->value,
+            'already_recorded' => ! $record->wasRecentlyCreated,
         ];
     }
 }

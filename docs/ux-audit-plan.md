@@ -265,10 +265,10 @@ Aturan untuk semua task:
 - **Jangan ubah**: aturan jendela waktu, toleransi terlambat, dan sifat idempoten (tetap satu record per siswa per sesi).
 - **Bergantung pada**: -
 - **Kriteria selesai**:
-    - [ ] Test baru: siswa kelas lain menerima 422 pada key `scan` dan tidak ada record tersimpan.
-    - [ ] Test baru: scan kedua dengan koordinat memperbarui lokasi tanpa mengubah `scanned_at`.
-    - [ ] Test baru: admin yang mencoba scan ditolak.
-    - [ ] Semua test scan lama lulus.
+    - [x] Test baru: siswa kelas lain menerima 422 pada key `scan` dan tidak ada record tersimpan.
+    - [x] Test baru: scan kedua dengan koordinat memperbarui lokasi tanpa mengubah `scanned_at`.
+    - [x] Test baru: admin yang mencoba scan ditolak.
+    - [x] Semua test scan lama lulus.
 - **Estimasi**: M
 
 ### TASK-09: Perbaiki halaman scan dan pesan hasilnya

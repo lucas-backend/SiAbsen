@@ -4,9 +4,11 @@ namespace App\Services;
 
 use App\Enums\AttendanceRequestStatus;
 use App\Enums\AttendanceStatus;
+use App\Enums\LocationStatus;
 use App\Models\AttendanceRecord;
 use App\Models\AttendanceRequest;
 use App\Models\AttendanceSession;
+use App\Models\ClassStudent;
 use App\Models\SchoolClass;
 use App\Models\TeacherAssignment;
 use App\Models\User;
@@ -96,6 +98,18 @@ class AttendanceService
             ]);
         }
 
+        $isMember = ClassStudent::query()
+            ->active()
+            ->where('class_id', $session->class_id)
+            ->where('student_id', $student->getKey())
+            ->exists();
+
+        if (! $isMember) {
+            throw ValidationException::withMessages([
+                'scan' => __('Anda tidak terdaftar di kelas ini. Hubungi guru atau TU.'),
+            ]);
+        }
+
         $now = CarbonImmutable::now();
         $windowOpensAt = $session->start_at->subMinutes(
             (int) config('attendance.scan_window.opens_before_minutes', 15)
@@ -127,7 +141,7 @@ class AttendanceService
 
         $geofence = $this->geofence->evaluate($session, $latitude, $longitude);
 
-        return AttendanceRecord::query()->firstOrCreate(
+        $record = AttendanceRecord::query()->firstOrCreate(
             [
                 'session_id' => $session->getKey(),
                 'student_id' => $student->getKey(),
@@ -142,6 +156,22 @@ class AttendanceService
                 'location_status' => $geofence['status']->value,
             ],
         );
+
+        // Scan ulang boleh melengkapi lokasi yang tadinya tidak terverifikasi,
+        // tetapi tidak mengubah waktu maupun status kehadiran.
+        if (! $record->wasRecentlyCreated
+            && $record->location_status === LocationStatus::TidakTerverifikasi
+            && $latitude !== null
+            && $longitude !== null) {
+            $record->update([
+                'latitude' => $latitude,
+                'longitude' => $longitude,
+                'distance_meters' => $geofence['distance_meters'],
+                'location_status' => $geofence['status']->value,
+            ]);
+        }
+
+        return $record;
     }
 
     /**

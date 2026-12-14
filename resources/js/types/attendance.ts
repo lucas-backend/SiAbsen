@@ -21,6 +21,8 @@ export type AttendanceRecord = {
     longitude: number | null;
     distance_meters: number | null;
     location_status: LocationStatus | null;
+    /** `true` bila kehadiran sesi ini sudah tercatat sebelumnya. */
+    already_recorded: boolean;
 };
 
 export type AttendanceSession = {
