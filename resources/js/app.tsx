@@ -13,6 +13,8 @@ void createInertiaApp({
         switch (true) {
             case name === 'welcome':
                 return null;
+            case name === 'error':
+                return null;
             case name === 'dashboard':
                 return null;
             case name.startsWith('teacher/'):

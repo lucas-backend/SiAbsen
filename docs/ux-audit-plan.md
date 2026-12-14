@@ -184,10 +184,10 @@ Aturan untuk semua task:
 - **Jangan ubah**: `shouldRenderJsonWhen`; respons JSON untuk `apiRequest`.
 - **Bergantung pada**: TASK-01, TASK-03
 - **Kriteria selesai**:
-    - [ ] Siswa membuka `/teacher/class`: status 403, halaman Indonesia dengan tombol ke beranda.
-    - [ ] `/alamat-ngawur`: status 404 dengan halaman yang sama gayanya, untuk tamu maupun pengguna masuk.
-    - [ ] Enam kali login salah lewat UI: pesan batas percobaan muncul di bawah field email.
-    - [ ] Request JSON ke route terlarang tetap menerima JSON 403.
+    - [x] Siswa membuka `/teacher/class`: status 403, halaman Indonesia dengan tombol ke beranda.
+    - [x] `/alamat-ngawur`: status 404 dengan halaman yang sama gayanya, untuk tamu maupun pengguna masuk.
+    - [x] Enam kali login salah lewat UI: pesan batas percobaan muncul di bawah field email.
+    - [x] Request JSON ke route terlarang tetap menerima JSON 403.
 - **Estimasi**: M
 
 ### TASK-05: Pesan error manusiawi di klien API
