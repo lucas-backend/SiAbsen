@@ -5,6 +5,7 @@ import {
     SidebarMenu,
     SidebarMenuButton,
     SidebarMenuItem,
+    useSidebar,
 } from '@/components/ui/sidebar';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { toUrl } from '@/lib/utils';
@@ -19,6 +20,7 @@ export function NavMain({
     label?: string;
 }) {
     const { isCurrentUrl, isCurrentOrParentUrl } = useCurrentUrl();
+    const { setOpenMobile } = useSidebar();
     // "Beranda" hanya aktif di halamannya sendiri; menu lain juga di halaman anak.
     const isActive = (href: NavItem['href']) =>
         toUrl(href) === dashboard.url()
@@ -36,7 +38,12 @@ export function NavMain({
                             isActive={isActive(item.href)}
                             tooltip={{ children: item.title }}
                         >
-                            <Link href={item.href} prefetch>
+                            {/* Layout persisten: sheet di HP harus ditutup sendiri. */}
+                            <Link
+                                href={item.href}
+                                prefetch
+                                onClick={() => setOpenMobile(false)}
+                            >
                                 {item.icon && <item.icon />}
                                 <span>{item.title}</span>
                             </Link>

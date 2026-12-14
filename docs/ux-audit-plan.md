@@ -730,8 +730,9 @@ Aturan untuk semua task:
 - **Jangan ubah**: `components/ui/sidebar.tsx`.
 - **Bergantung pada**: TASK-07
 - **Kriteria selesai**:
-    - [ ] Di HP, mengetuk menu menutup sidebar dan menampilkan halaman tujuan.
+    - [ ] Di HP, mengetuk menu menutup sidebar dan menampilkan halaman tujuan. _(perlu dicek manual di browser)_
 - **Estimasi**: S
+- **Catatan eksekusi**: Tidak diverifikasi di browser. Layout persisten membuat state sheet bertahan, jadi setOpenMobile(false) dipasang di nav-main.tsx dan, di luar daftar file task, pada tautan Pengaturan di menu pengguna (nav-user.tsx, user-menu-content.tsx).
 
 ### TASK-33: Buang sisa template dan sapuan konsistensi akhir
 
