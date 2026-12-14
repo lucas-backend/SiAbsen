@@ -237,7 +237,7 @@ class AttendanceService
      */
     public function scanOpensAt(AttendanceSession $session): CarbonImmutable
     {
-        return $session->start_at->subMinutes(
+        return CarbonImmutable::instance($session->start_at)->subMinutes(
             (int) config('attendance.scan_window.opens_before_minutes', 15)
         );
     }

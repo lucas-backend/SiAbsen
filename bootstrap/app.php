@@ -55,7 +55,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
             if ($status === 429 && $request->hasHeader('X-Inertia') && $request->routeIs('login.store')) {
                 return back()->withErrors([
-                    'email' => __('auth.throttle', ['seconds' => $response->headers->get('Retry-After', 60)]),
+                    'email' => __('auth.throttle', ['seconds' => $response->headers->get('Retry-After', '60')]),
                 ]);
             }
 
