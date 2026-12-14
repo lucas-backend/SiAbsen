@@ -601,10 +601,11 @@ Aturan untuk semua task:
 - **Jangan ubah**: skema `teacher_assignments` dan `school_settings`.
 - **Bergantung pada**: TASK-21, TASK-23
 - **Kriteria selesai**:
-    - [ ] Penugasan baru langsung muncul di pilihan "Buka Sesi" guru tersebut.
-    - [ ] Penugasan yang dinonaktifkan hilang dari pilihan, tetapi sesi lamanya tetap ada di rekap.
-    - [ ] Perubahan radius sekolah dipakai pada scan berikutnya untuk kelas tanpa lokasi sendiri.
+    - [x] Penugasan baru langsung muncul di pilihan "Buka Sesi" guru tersebut.
+    - [x] Penugasan yang dinonaktifkan hilang dari pilihan, tetapi sesi lamanya tetap ada di rekap.
+    - [x] Perubahan radius sekolah dipakai pada scan berikutnya untuk kelas tanpa lokasi sendiri.
 - **Estimasi**: L
+- **Catatan eksekusi**: Penugasan yang dinonaktifkan hilang dari daftar pilihan; server belum menolak pembukaan sesi lewat permintaan langsung untuk penugasan nonaktif (di luar lingkup task).
 
 ### Fase 2: Sedang
 

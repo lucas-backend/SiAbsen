@@ -62,3 +62,11 @@ export type AdminClassCandidate = {
     student_number: string | null;
     placements: { class_name: string; academic_year: string | null }[];
 };
+
+export type AdminAssignment = {
+    id: number;
+    teacher_name: string | null;
+    subject_name: string | null;
+    class_name: string | null;
+    is_active: boolean;
+};

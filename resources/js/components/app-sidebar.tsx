@@ -1,6 +1,8 @@
 import { Link, usePage } from '@inertiajs/react';
 import {
     BookOpen,
+    Building2,
+    ClipboardList,
     ClipboardCheck,
     FileText,
     LayoutGrid,
@@ -23,7 +25,9 @@ import {
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { dashboard } from '@/routes';
+import assignments from '@/routes/admin/assignments';
 import classes from '@/routes/admin/classes';
+import school from '@/routes/admin/school';
 import subjects from '@/routes/admin/subjects';
 import users from '@/routes/admin/users';
 import attendance from '@/routes/attendance';
@@ -59,6 +63,12 @@ const adminNavItems: NavItem[] = [
     { title: 'Pengguna', href: users.index(), icon: Users },
     { title: 'Kelas', href: classes.index(), icon: School },
     { title: 'Mata Pelajaran', href: subjects.index(), icon: BookOpen },
+    {
+        title: 'Penugasan Mengajar',
+        href: assignments.index(),
+        icon: ClipboardList,
+    },
+    { title: 'Sekolah', href: school.edit(), icon: Building2 },
 ];
 
 export function AppSidebar() {
