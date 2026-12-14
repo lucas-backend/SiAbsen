@@ -111,11 +111,8 @@ class AttendanceService
         }
 
         $now = CarbonImmutable::now();
-        $windowOpensAt = $session->start_at->subMinutes(
-            (int) config('attendance.scan_window.opens_before_minutes', 15)
-        );
 
-        if ($now->lessThan($windowOpensAt)) {
+        if ($now->lessThan($this->scanOpensAt($session))) {
             throw ValidationException::withMessages([
                 'scan' => __('Jendela absensi belum dibuka.'),
             ]);
@@ -172,6 +169,16 @@ class AttendanceService
         }
 
         return $record;
+    }
+
+    /**
+     * Saat jendela scan sebuah sesi mulai dibuka.
+     */
+    public function scanOpensAt(AttendanceSession $session): CarbonImmutable
+    {
+        return $session->start_at->subMinutes(
+            (int) config('attendance.scan_window.opens_before_minutes', 15)
+        );
     }
 
     /**
@@ -244,13 +251,18 @@ class AttendanceService
      *
      * @return array<int, array<string, mixed>>
      */
-    public function studentHistory(User $student): array
+    public function studentHistory(User $student, ?string $date = null): array
     {
         $classIds = $student->classStudents()->active()->pluck('class_id');
 
         return AttendanceSession::query()
             ->whereIn('class_id', $classIds)
-            ->with(['records' => fn ($query) => $query->where('student_id', $student->getKey())])
+            ->when($date !== null, fn ($query) => $query->onDate((string) $date))
+            ->with([
+                'records' => fn ($query) => $query->where('student_id', $student->getKey()),
+                'schoolClass',
+                'assignment.subject',
+            ])
             ->orderByDesc('start_at')
             ->get()
             ->map(function (AttendanceSession $session) use ($student) {
@@ -259,9 +271,12 @@ class AttendanceService
 
                 return [
                     'session_id' => (int) $session->getKey(),
+                    'class_name' => $session->schoolClass?->name,
+                    'subject_name' => $session->assignment?->subject?->name,
                     'session_date' => $session->session_date->toDateString(),
                     'start_at' => $session->start_at->toIso8601String(),
                     'end_at' => $session->end_at->toIso8601String(),
+                    'scan_opens_at' => $this->scanOpensAt($session)->toIso8601String(),
                     'status' => $status->value,
                     'late_minutes' => $record instanceof AttendanceRecord ? $record->late_minutes : null,
                     'scanned_at' => $record instanceof AttendanceRecord ? $record->scanned_at->toIso8601String() : null,

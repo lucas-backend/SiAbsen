@@ -327,8 +327,8 @@ Aturan untuk semua task:
 - **Jangan ubah**: key respons yang sudah ada.
 - **Bergantung pada**: -
 - **Kriteria selesai**:
-    - [ ] `GET /attendance/me?date=YYYY-MM-DD` hanya mengembalikan sesi tanggal itu, lengkap dengan mapel dan kelas.
-    - [ ] `POST /attendance/sessions` mengembalikan `class_name` dan `subject_name` terisi.
+    - [x] `GET /attendance/me?date=YYYY-MM-DD` hanya mengembalikan sesi tanggal itu, lengkap dengan mapel dan kelas.
+    - [x] `POST /attendance/sessions` mengembalikan `class_name` dan `subject_name` terisi.
 - **Estimasi**: M
 
 ### TASK-12: Dashboard sesuai role dan benar-benar "hari ini"

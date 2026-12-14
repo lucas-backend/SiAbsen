@@ -30,9 +30,11 @@ export type AttendanceSession = {
     assignment_id: number;
     class_id: number;
     class_name: string | null;
+    subject_name: string | null;
     session_date: string;
     start_at: string;
     end_at: string;
+    scan_opens_at: string;
     qr_payload: string;
     created_by: number;
     latitude: number | null;
@@ -60,9 +62,12 @@ export type TeacherAssignmentOption = {
 
 export type StudentAttendanceHistoryItem = {
     session_id: number;
+    class_name: string | null;
+    subject_name: string | null;
     session_date: string;
     start_at: string;
     end_at: string;
+    scan_opens_at: string;
     status: AttendanceRecordStatus;
     late_minutes: number | null;
     scanned_at: string | null;
