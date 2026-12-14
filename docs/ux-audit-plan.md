@@ -309,8 +309,8 @@ Aturan untuk semua task:
 - **Jangan ubah**: `profile.edit` dan `profile.update`.
 - **Bergantung pada**: -
 - **Kriteria selesai**:
-    - [ ] Halaman profil tidak punya bagian hapus akun.
-    - [ ] `php artisan route:list --name=profile` hanya memuat edit dan update.
+    - [x] Halaman profil tidak punya bagian hapus akun.
+    - [x] `php artisan route:list --name=profile` hanya memuat edit dan update.
 - **Estimasi**: S
 
 ### TASK-11: API sesi dan riwayat memuat konteks lengkap
