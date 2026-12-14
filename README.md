@@ -206,7 +206,7 @@ php artisan migrate
 php artisan db:seed
 ```
 
-`migrate` membuat tabel domain dan tabel internal Laravel. `db:seed` mengisi data contoh (jenjang, kelas, mata pelajaran, akun guru, akun siswa, penugasan, dan sesi absensi).
+`migrate` membuat tabel domain dan tabel internal Laravel. `db:seed` mengisi data contoh seolah aplikasi sudah dipakai enam minggu: jenjang, kelas, mata pelajaran, akun, penugasan, sesi absensi, kehadiran, dan pengajuan izin/sakit sampai hari seeding dijalankan.
 
 ### 6. Install dependency frontend dan build aset
 
@@ -243,13 +243,15 @@ Buka `http://localhost:8000` di browser.
 
 ## Akun default (hasil seeding)
 
-Semua akun memakai password `password`.
+Semua akun memakai password `password`. Semua nama adalah rekaan.
 
-| Peran | Email                                           |
-| ----- | ----------------------------------------------- |
-| Admin | `admin@siabsen.com`                             |
-| Guru  | `guru1@siabsen.com` s/d `guru10@siabsen.com`    |
-| Siswa | `siswa1@siabsen.com` s/d `siswa120@siabsen.com` |
+| Peran | Jumlah | Contoh email                                                 |
+| ----- | ------ | ------------------------------------------------------------ |
+| Admin | 1      | `admin@siabsen.com`                                          |
+| Guru  | 22     | `bambang.sutrisno@siabsen.com`, `dewi.anggraini@siabsen.com` |
+| Siswa | 242    | `bagas.maulana@siabsen.com`, `angel.kurniawan@siabsen.com`   |
+
+Email guru dan siswa lain mengikuti pola `nama.depan.belakang@siabsen.com`; admin dapat melihat daftarnya di menu pengguna.
 
 ## Manajemen akun & kata sandi
 
