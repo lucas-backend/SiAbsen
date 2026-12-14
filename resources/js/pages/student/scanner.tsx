@@ -2,18 +2,21 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Head, Link } from '@inertiajs/react';
 import { BrowserQRCodeReader, type IScannerControls } from '@zxing/browser';
 import {
-    Camera,
     ChevronLeft,
     Check,
     Loader2,
     MapPin,
+    MapPinOff,
     QrCode,
     RefreshCw,
 } from 'lucide-react';
 import OutOfRangeAlertModal from '@/components/modal-peringatan';
+import StandalonePage from '@/components/standalone-page';
 import { useGeolocation } from '@/hooks/use-geolocation';
+import type { GeoPosition } from '@/hooks/use-geolocation';
 import { ApiError, apiRequest } from '@/lib/api';
 import { decodeAttendanceQr } from '@/lib/attendance-qr';
+import { formatClock } from '@/lib/format';
 import { dashboard } from '@/routes';
 import attendance from '@/routes/attendance';
 import type { AttendanceRecord } from '@/types';
@@ -22,6 +25,61 @@ type ScannerView = 'scan' | 'success' | 'failed';
 
 interface AttendanceStatusProps {
     initialView?: ScannerView;
+}
+
+/** Posisi yang lebih tua dari ini diminta ulang saat mengirim scan. */
+const POSITION_MAX_AGE_MS = 60_000;
+
+function resultTitle(record: AttendanceRecord): string {
+    if (record.already_recorded) {
+        if (record.status === 'IZIN') {
+            return 'Anda Tercatat Izin';
+        }
+
+        if (record.status === 'SAKIT') {
+            return 'Anda Tercatat Sakit';
+        }
+
+        return 'Sudah Absen';
+    }
+
+    return record.status === 'TERLAMBAT' ? 'Absen Terlambat' : 'Absen Berhasil';
+}
+
+function resultMessage(record: AttendanceRecord): string {
+    if (record.status === 'IZIN' || record.status === 'SAKIT') {
+        return 'Pengajuan Anda untuk sesi ini sudah disetujui, jadi Anda tidak perlu scan.';
+    }
+
+    const sentences: string[] = [];
+
+    if (record.already_recorded) {
+        sentences.push(
+            `Anda sudah absen pukul ${formatClock(record.scanned_at)}.`,
+        );
+    }
+
+    if (record.location_status === 'DI_LUAR_RADIUS') {
+        sentences.push(
+            `Kehadiran tercatat, tetapi Anda berada ±${record.distance_meters ?? 0} m dari titik kelas (di luar radius).`,
+        );
+    } else if (record.location_status === 'TIDAK_TERVERIFIKASI') {
+        sentences.push(
+            'Kehadiran tercatat, tetapi lokasi belum terverifikasi. Aktifkan lokasi lalu scan ulang sebelum sesi berakhir.',
+        );
+    } else if (!record.already_recorded) {
+        sentences.push(
+            record.location_status === 'SESUAI'
+                ? 'Kehadiran Anda telah tercatat dan lokasinya sesuai.'
+                : 'Kehadiran Anda telah tercatat.',
+        );
+    }
+
+    if (!record.already_recorded && record.status === 'TERLAMBAT') {
+        sentences.push(`Anda terlambat ${record.late_minutes ?? 0} menit.`);
+    }
+
+    return sentences.join(' ');
 }
 
 export default function AttendanceScanner({
@@ -45,7 +103,37 @@ export default function AttendanceScanner({
         getPosition,
         error: locationError,
         status: locationStatus,
+        isLoading: isLocating,
     } = useGeolocation();
+    const positionRef = useRef<{ value: GeoPosition; at: number } | null>(null);
+    const locatingRef = useRef<Promise<GeoPosition | null> | null>(null);
+
+    // Satu permintaan lokasi dalam satu waktu; hasilnya dipakai bersama.
+    const locate = useCallback((): Promise<GeoPosition | null> => {
+        locatingRef.current ??= getPosition().then((value) => {
+            positionRef.current = value ? { value, at: Date.now() } : null;
+            locatingRef.current = null;
+
+            return value;
+        });
+
+        return locatingRef.current;
+    }, [getPosition]);
+
+    const recentPosition = useCallback((): Promise<GeoPosition | null> => {
+        const cached = positionRef.current;
+
+        return cached && Date.now() - cached.at < POSITION_MAX_AGE_MS
+            ? Promise.resolve(cached.value)
+            : locate();
+    }, [locate]);
+
+    // Minta lokasi sejak halaman dibuka, bersamaan dengan kamera.
+    useEffect(() => {
+        if (view === 'scan') {
+            void locate();
+        }
+    }, [view, restartKey, locate]);
 
     const stopScanner = useCallback(() => {
         controlsRef.current?.stop();
@@ -70,7 +158,7 @@ export default function AttendanceScanner({
                 return;
             }
 
-            const position = await getPosition();
+            const position = await recentPosition();
 
             try {
                 const response = await apiRequest<{ data: AttendanceRecord }>(
@@ -107,7 +195,7 @@ export default function AttendanceScanner({
                 setIsSubmitting(false);
             }
         },
-        [getPosition, stopScanner],
+        [recentPosition, stopScanner],
     );
 
     useEffect(() => {
@@ -178,14 +266,15 @@ export default function AttendanceScanner({
     if (view === 'scan') {
         return (
             <>
-                <Head title="Scan QR Absen - SiAbsen" />
+                <Head title="Scan QR Absen" />
                 <div className="flex min-h-dvh flex-col justify-between bg-[#4a4a4a]">
                     <div className="mx-auto flex w-full max-w-5xl items-center gap-4 px-6 pt-12 text-white md:pt-6">
                         <Link
                             href={dashboard()}
-                            className="text-white hover:opacity-80"
+                            aria-label="Kembali"
+                            className="-ml-2 flex size-11 items-center justify-center rounded-full text-white hover:bg-white/10"
                         >
-                            <ChevronLeft size={28} />
+                            <ChevronLeft size={28} aria-hidden="true" />
                         </Link>
                         <h1 className="text-lg font-medium">Scan QR Absen</h1>
                     </div>
@@ -259,155 +348,147 @@ export default function AttendanceScanner({
                     </div>
 
                     <div className="mx-auto w-full rounded-t-3xl bg-white p-6 pb-10 md:mb-8 md:max-w-md md:rounded-3xl md:pb-6">
-                        <div className="mb-4 flex items-center justify-center gap-2 rounded-xl border border-gray-300 bg-white py-4 text-gray-800 shadow-xs">
-                            <Camera size={20} /> Scan QR Absensi
+                        <div role="status" aria-live="polite">
+                            {locationStatus === 'denied' ||
+                            locationStatus === 'unavailable' ? (
+                                <div className="flex flex-col items-center gap-3 text-center">
+                                    <p className="flex items-start gap-2 text-sm font-medium text-rose-700">
+                                        <MapPinOff
+                                            size={18}
+                                            className="mt-0.5 shrink-0"
+                                            aria-hidden="true"
+                                        />
+                                        {locationError ??
+                                            'Lokasi tidak tersedia. Kehadiran akan dicatat tanpa verifikasi lokasi.'}
+                                    </p>
+                                    <button
+                                        type="button"
+                                        onClick={() => void locate()}
+                                        disabled={isLocating}
+                                        className="border-brand text-brand min-h-11 rounded-full border px-5 text-sm font-semibold disabled:opacity-60"
+                                    >
+                                        {isLocating
+                                            ? 'Mencari lokasi...'
+                                            : 'Aktifkan lokasi'}
+                                    </button>
+                                </div>
+                            ) : locationStatus === 'granted' && !isLocating ? (
+                                <p className="flex items-center justify-center gap-2 py-3 text-sm font-semibold text-emerald-700">
+                                    <MapPin size={18} aria-hidden="true" />
+                                    Lokasi aktif
+                                </p>
+                            ) : (
+                                <p className="flex items-center justify-center gap-2 py-3 text-sm font-medium text-gray-700">
+                                    <Loader2
+                                        size={18}
+                                        className="animate-spin"
+                                        aria-hidden="true"
+                                    />
+                                    Mencari lokasi...
+                                </p>
+                            )}
                         </div>
-                        <p className="px-4 text-center text-xs leading-relaxed font-bold text-black">
-                            harap untuk lokasi diaktifkan agar bisa diakses
-                            secara real-time
-                        </p>
-                        {locationStatus === 'denied' && locationError && (
-                            <p className="mt-3 px-2 text-center text-[11px] font-medium text-rose-600">
-                                {locationError}
-                            </p>
-                        )}
                     </div>
                 </div>
-
-                <OutOfRangeAlertModal
-                    isOpen={showAlertModal}
-                    onClose={() => setShowAlertModal(false)}
-                    message="Lokasi Anda di luar jangkauan kelas."
-                />
             </>
         );
     }
 
-    const isSuccess = view === 'success';
-    const isOutOfRadius =
-        result?.location_status === 'DI_LUAR_RADIUS' ||
-        result?.location_status === 'TIDAK_TERVERIFIKASI';
+    const isSuccess = view === 'success' && result !== null;
+    const isOutOfRadius = result?.location_status === 'DI_LUAR_RADIUS';
+    const isUnverified =
+        isSuccess &&
+        result.status !== 'IZIN' &&
+        result.status !== 'SAKIT' &&
+        result.location_status === 'TIDAK_TERVERIFIKASI';
 
-    const successTitle =
-        result?.status === 'TERLAMBAT' ? 'Absen Terlambat' : 'Absen Berhasil';
-
-    const successMessage = () => {
-        if (!result) {
-            return 'Kehadiran Anda telah tercatat.';
-        }
-
-        if (result.location_status === 'DI_LUAR_RADIUS') {
-            const distance = result.distance_meters ?? 0;
-
-            return `Kehadiran tercatat, namun Anda terdeteksi ±${distance} m di luar radius kelas.`;
-        }
-
-        if (result.location_status === 'TIDAK_TERVERIFIKASI') {
-            return 'Kehadiran tercatat, namun lokasi tidak terverifikasi. Aktifkan GPS untuk verifikasi.';
-        }
-
-        if (result.status === 'TERLAMBAT') {
-            return `Kehadiran tercatat dengan keterlambatan ${result.late_minutes ?? 0} menit.`;
-        }
-
-        return 'Kehadiran Anda telah tercatat dan diverifikasi dengan GPS.';
+    const scanAgain = () => {
+        setResult(null);
+        setFailMessage('');
+        setRestartKey((key) => key + 1);
+        setView('scan');
     };
 
     return (
         <>
-            <Head
-                title={
-                    isSuccess
-                        ? 'Absen Berhasil - SiAbsen'
-                        : 'Absen Gagal - SiAbsen'
-                }
-            />
-            <div className="flex min-h-dvh flex-col bg-white md:items-center md:justify-center md:bg-slate-100 md:p-8">
+            <Head title={isSuccess ? resultTitle(result) : 'Absen Gagal'} />
+            <StandalonePage className="flex flex-col bg-white md:items-center md:justify-center md:bg-slate-100 md:p-8">
                 <div className="flex w-full flex-1 flex-col items-center justify-center px-6 text-center md:max-w-lg md:flex-none md:rounded-3xl md:bg-white md:px-10 md:pt-12 md:shadow-xl">
                     <div className="flex w-full flex-1 flex-col items-center justify-center">
                         {isSuccess ? (
-                            <div className="mb-8 text-[#1E3A8A]">
-                                <Check size={120} strokeWidth={1} />
+                            <div className="text-brand mb-8">
+                                <Check
+                                    size={120}
+                                    strokeWidth={1}
+                                    aria-hidden="true"
+                                />
                             </div>
                         ) : (
-                            <div className="mb-8 flex h-32 w-28 flex-col items-center justify-center rounded-t-full rounded-b-full bg-[#1E3A8A] shadow-lg">
+                            <div
+                                aria-hidden="true"
+                                className="bg-brand mb-8 flex h-32 w-28 flex-col items-center justify-center rounded-t-full rounded-b-full shadow-lg"
+                            >
                                 <div className="mb-2 h-12 w-4 rounded-sm bg-white" />
                                 <div className="h-4 w-4 rounded-sm bg-white" />
                             </div>
                         )}
 
                         <h1 className="mb-4 text-4xl font-bold tracking-tight text-black">
-                            {isSuccess ? successTitle : 'Absen Gagal'}
+                            {isSuccess ? resultTitle(result) : 'Absen Gagal'}
                         </h1>
-                        <p className="mb-8 px-2 text-sm font-semibold text-black">
-                            {isSuccess ? successMessage() : failMessage}
+                        <p
+                            role="status"
+                            className="mb-8 px-2 text-sm font-semibold text-black"
+                        >
+                            {isSuccess ? resultMessage(result) : failMessage}
                         </p>
 
                         {!isSuccess && (
-                            <div className="mb-8 w-full rounded-xl border border-gray-800 p-4">
-                                <p className="text-xs font-medium text-black">
-                                    Percobaan absensi ini telah dicatat. Jika
-                                    Anda yakin berada di lokasi yang benar,
-                                    hubungi guru Anda.
-                                </p>
-                            </div>
+                            <p className="mb-8 px-2 text-sm text-gray-700">
+                                Jika masalah berlanjut, minta guru mencatat
+                                kehadiran Anda.
+                            </p>
                         )}
 
                         {isSuccess && isOutOfRadius && (
                             <button
                                 type="button"
                                 onClick={() => setShowAlertModal(true)}
-                                className="mb-4 flex items-center gap-1 text-xs font-semibold text-[#1E3A8A] underline"
+                                className="text-brand mb-4 flex min-h-11 items-center gap-1 text-sm font-semibold underline"
                             >
-                                <MapPin size={14} /> Lihat Detail Lokasi
-                            </button>
-                        )}
-
-                        {!isSuccess && (
-                            <button
-                                type="button"
-                                onClick={() => setShowAlertModal(true)}
-                                className="mb-4 text-xs font-semibold text-[#1E3A8A] underline"
-                            >
-                                Lihat Peringatan Geofence
+                                <MapPin size={16} aria-hidden="true" /> Lihat
+                                Detail Lokasi
                             </button>
                         )}
                     </div>
 
                     <div className="w-full space-y-3 pb-10">
-                        {!isSuccess && (
+                        {(!isSuccess || isUnverified) && (
                             <button
                                 type="button"
-                                onClick={() => {
-                                    setResult(null);
-                                    setFailMessage('');
-                                    setRestartKey((key) => key + 1);
-                                    setView('scan');
-                                }}
-                                className="w-full rounded-xl border border-[#1E3A8A] py-3.5 font-semibold text-[#1E3A8A] transition-transform active:scale-95"
+                                onClick={scanAgain}
+                                className="border-brand text-brand w-full rounded-xl border py-3.5 font-semibold transition-transform active:scale-95"
                             >
-                                Coba Scan Lagi
+                                {isSuccess ? 'Scan Ulang' : 'Coba Scan Lagi'}
                             </button>
                         )}
                         <Link
                             href={dashboard()}
-                            className="block w-full rounded-xl bg-[#1E3A8A] py-4 text-center font-semibold text-white shadow-md transition-transform active:scale-95"
+                            className="bg-brand text-brand-foreground block w-full rounded-xl py-4 text-center font-semibold shadow-md transition-transform active:scale-95"
                         >
                             Kembali ke Beranda
                         </Link>
                     </div>
                 </div>
 
-                <OutOfRangeAlertModal
-                    isOpen={showAlertModal}
-                    onClose={() => setShowAlertModal(false)}
-                    message={
-                        isOutOfRadius && result
-                            ? `Kehadiran tercatat namun lokasi Anda berada ${result.distance_meters ?? 0} meter dari titik kelas.`
-                            : 'Lokasi Anda di luar jangkauan kelas.'
-                    }
-                />
-            </div>
+                {isSuccess && isOutOfRadius && (
+                    <OutOfRangeAlertModal
+                        isOpen={showAlertModal}
+                        onClose={() => setShowAlertModal(false)}
+                        message={`Kehadiran tercatat, tetapi lokasi Anda berjarak ±${result.distance_meters ?? 0} m dari titik kelas.`}
+                    />
+                )}
+            </StandalonePage>
         </>
     );
 }

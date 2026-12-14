@@ -291,11 +291,12 @@ Aturan untuk semua task:
 - **Jangan ubah**: `lib/attendance-qr.ts`; siklus hidup kamera (`controlsRef`, `decodedRef`, `restartKey`).
 - **Bergantung pada**: TASK-01, TASK-05, TASK-06, TASK-08
 - **Kriteria selesai**:
-    - [ ] Browser meminta izin lokasi sebelum QR dipindai.
-    - [ ] Scan pada sesi berakhir hanya menampilkan alasan "berakhir", tanpa menyinggung jangkauan.
-    - [ ] Tidak ada teks "0 meter" saat lokasi tidak terverifikasi.
-    - [ ] Scan kedua menampilkan "Sudah Absen".
+    - [ ] Browser meminta izin lokasi sebelum QR dipindai. _(perlu dicek manual di browser)_
+    - [x] Scan pada sesi berakhir hanya menampilkan alasan "berakhir", tanpa menyinggung jangkauan.
+    - [x] Tidak ada teks "0 meter" saat lokasi tidak terverifikasi.
+    - [ ] Scan kedua menampilkan "Sudah Absen". _(perlu dicek manual di browser)_
 - **Estimasi**: M
+- **Catatan eksekusi**: Kamera, izin lokasi, dan tampilan hasil belum dicoba di perangkat nyata.
 
 ### TASK-10: Hapus fitur hapus akun mandiri
 
