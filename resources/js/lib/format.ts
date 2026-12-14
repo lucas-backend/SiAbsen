@@ -55,6 +55,16 @@ export function formatWeekdayDate(value: DateValue): string {
     );
 }
 
+/** "2026-12" menjadi "Desember 2026". */
+export function formatMonth(month: string): string {
+    return (
+        toDate(`${month}-01`)?.toLocaleDateString(LOCALE, {
+            month: 'long',
+            year: 'numeric',
+        }) ?? '-'
+    );
+}
+
 /** Contoh: "07.30". */
 export function formatClock(value: DateValue): string {
     return (

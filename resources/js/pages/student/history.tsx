@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ApiError, apiRequest } from '@/lib/api';
 import { attendanceStatusMeta } from '@/lib/attendance-status';
-import { formatRange, formatWeekdayDate } from '@/lib/format';
+import { formatMonth, formatRange, formatWeekdayDate } from '@/lib/format';
 import { dashboard } from '@/routes';
 import attendance from '@/routes/attendance';
 import type {
@@ -24,14 +24,6 @@ const SUMMARY: AttendanceRecordStatus[] = [
     'SAKIT',
     'TIDAK_HADIR',
 ];
-
-/** "2026-12" menjadi "Desember 2026". */
-function monthLabel(month: string): string {
-    return new Date(`${month}-01T00:00:00`).toLocaleDateString('id-ID', {
-        month: 'long',
-        year: 'numeric',
-    });
-}
 
 export default function StudentHistory() {
     const [items, setItems] = useState<StudentAttendanceHistoryItem[]>([]);
@@ -145,7 +137,7 @@ export default function StudentHistory() {
                                     <option value="">Semua bulan</option>
                                     {months.map((value) => (
                                         <option key={value} value={value}>
-                                            {monthLabel(value)}
+                                            {formatMonth(value)}
                                         </option>
                                     ))}
                                 </select>

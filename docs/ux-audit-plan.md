@@ -746,11 +746,12 @@ Aturan untuk semua task:
 - **Jangan ubah**: `components/ui/`.
 - **Bergantung pada**: semua task Fase 1 dan 2
 - **Kriteria selesai**:
-    - [ ] Grep di atas kosong, kecuali pemakaian dekoratif yang disengaja.
-    - [ ] `npm run build` dan `npm run types:check` lulus.
+    - [x] Grep di atas kosong, kecuali pemakaian dekoratif yang disengaja.
+    - [x] `npm run build` dan `npm run types:check` lulus.
 - **Estimasi**: M
 
 ---
+- **Catatan eksekusi**: Grep sudah kosong sejak task sebelumnya. formatMonth dipindah dari history.tsx ke lib/format.ts dan tipe AuthLayoutProps yang yatim dihapus. Warna dekoratif di dashboard.tsx dan scanner.tsx dibiarkan. alert-error.tsx, text-link.tsx, dan hooks/use-clipboard.ts juga tidak diimpor, tetapi tidak ada dalam daftar task sehingga tidak dihapus.
 
 ## 4. Konvensi untuk pelaksana
 
