@@ -31,3 +31,19 @@ export type AdminUserDetail = AdminUser & {
     birth_date: string | null;
     education_level_id: number | null;
 };
+
+export type EducationLevelOption = {
+    id: number;
+    name: string;
+};
+
+export type AdminClass = {
+    id: number;
+    name: string;
+    education_level_id: number;
+    education_level_name: string | null;
+    latitude: number | null;
+    longitude: number | null;
+    radius_meters: number | null;
+    students_count: number;
+};

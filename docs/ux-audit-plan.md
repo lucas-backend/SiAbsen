@@ -568,8 +568,8 @@ Aturan untuk semua task:
 - **Jangan ubah**: `GeofenceService`.
 - **Bergantung pada**: TASK-20
 - **Kriteria selesai**:
-    - [ ] Nama kelas sama di jenjang berbeda diterima; di jenjang sama ditolak dengan pesan di field nama.
-    - [ ] Menghapus kelas berisi siswa tidak menghasilkan 500.
+    - [x] Nama kelas sama di jenjang berbeda diterima; di jenjang sama ditolak dengan pesan di field nama.
+    - [x] Menghapus kelas berisi siswa tidak menghasilkan 500.
 - **Estimasi**: L
 
 ### TASK-24: Penempatan siswa ke kelas
