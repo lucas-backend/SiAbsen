@@ -696,9 +696,10 @@ Aturan untuk semua task:
 - **Jangan ubah**: nama route, atribut `data-test`.
 - **Bergantung pada**: TASK-03, TASK-06, TASK-10
 - **Kriteria selesai**:
-    - [ ] Tidak ada teks Inggris di ketiga halaman, menu pengguna, dan toast-nya.
-    - [ ] Syarat kata sandi terlihat sebelum form dikirim.
+    - [ ] Tidak ada teks Inggris di ketiga halaman, menu pengguna, dan toast-nya. _(perlu dicek manual di browser)_
+    - [ ] Syarat kata sandi terlihat sebelum form dikirim. _(perlu dicek manual di browser)_
 - **Estimasi**: M
+- **Catatan eksekusi**: Kalimat syarat kata sandi ada di lib/password-rules.ts. Toast profil dan kata sandi sudah diterjemahkan lewat lang/id.json. Teks sr-only tombol sidebar berasal dari components/ui sehingga tidak diubah.
 
 ### TASK-31: Rekap dan pencarian di layar kecil
 
