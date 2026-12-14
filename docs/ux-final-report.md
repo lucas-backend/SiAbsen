@@ -7,7 +7,7 @@ Tanggal: 14 Desember 2026. Branch: `ux-overhaul`. Acuan: [rencana](ux-audit-plan
 - 33 dari 33 task selesai dikerjakan, tidak ada yang BLOCKED.
 - Belum ada satu pun yang dicoba di browser atau perangkat nyata. 32 kriteria masih menunggu
   pengecekan manual (daftarnya di bagian akhir).
-- Satu error PHPStan lama masih ada dan akan menggagalkan CI.
+- Satu error PHPStan lama, yang saat laporan ini ditulis masih ada, sudah hilang di `cd89638`.
 
 ## Hasil pengecekan akhir
 
@@ -25,8 +25,9 @@ Tanggal: 14 Desember 2026. Branch: `ux-overhaul`. Acuan: [rencana](ux-audit-plan
 
 - 8 test yang dilewati menguji fitur Fortify yang tidak diaktifkan (reset kata sandi dan
   autentikasi dua faktor).
-- Error PHPStan ada di `database/seeders/DatabaseSeeder.php:25` (`nullsafe.neverNull`), sudah ada
-  sejak sebelum pekerjaan UX dan sengaja tidak diubah. Perbaikannya mengganti `?->` menjadi `->`.
+- Error PHPStan pada tabel ada di `database/seeders/DatabaseSeeder.php:25`
+  (`nullsafe.neverNull`), sudah ada sejak sebelum pekerjaan UX. Seeder itu kemudian ditulis ulang
+  di `cd89638`, dan PHPStan sekarang lulus tanpa error.
 - CI (`.github/workflows/tests.yml`) hanya berjalan untuk push ke `main` dan pull request, jadi
   belum pernah berjalan untuk branch ini. CI memakai PostgreSQL 18, sedangkan pengecekan di sini
   memakai 17 di container sementara.

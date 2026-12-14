@@ -838,6 +838,9 @@ Hasil pengecekan terakhir (setelah TASK-33): Pint lulus, `types:check` lulus, `n
 lulus, build lulus, `php artisan test` 136 lulus dan 8 dilewati (SQLite dan PostgreSQL 17),
 PHPStan 1 error.
 
+Error PHPStan itu hilang di `cd89638` (seeder ditulis ulang). Setelah commit tersebut: PHPStan
+tanpa error dan `php artisan test` di SQLite 136 lulus, 8 dilewati.
+
 Kriteria yang masih kosong di atas dan bertanda _(perlu dicek manual di browser)_ belum diuji di
 browser. Daftarnya ada di laporan akhir.
 
@@ -847,7 +850,7 @@ browser. Daftarnya ada di laporan akhir.
 - `npm run types:check` dan Pint lulus. `npm run check` gagal hanya karena format 5 berkas
   non-kode.
 - PHPStan: 1 error di `database/seeders/DatabaseSeeder.php:25` (`nullsafe.neverNull`). Error ini
-  sudah ada sejak sebelum pekerjaan UX dan belum diperbaiki.
+  sudah ada sejak sebelum pekerjaan UX dan baru hilang di `cd89638`.
 
 ### Penyiapan
 
