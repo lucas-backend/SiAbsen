@@ -639,10 +639,11 @@ Aturan untuk semua task:
 - **Jangan ubah**: payload `attendance.sessions.store`.
 - **Bergantung pada**: TASK-06, TASK-14
 - **Kriteria selesai**:
-    - [ ] Waktu selesai sebelum mulai memunculkan error di bawah field "Selesai".
-    - [ ] Saat jaringan diputus, peringatan muncul dalam ±10 detik.
-    - [ ] Kata "Bolos" tidak ada lagi di UI.
+    - [ ] Waktu selesai sebelum mulai memunculkan error di bawah field "Selesai". _(perlu dicek manual di browser)_
+    - [ ] Saat jaringan diputus, peringatan muncul dalam ±10 detik. _(perlu dicek manual di browser)_
+    - [x] Kata "Bolos" tidak ada lagi di UI.
 - **Estimasi**: L
+- **Catatan eksekusi**: Label statistik "Belum Hadir" di tab QR ikut menjadi "Belum Absen"/"Tidak Hadir". Keadaan polling disimpan per sesi; saat login berakhir polling berhenti dan "Muat ulang" tetap bisa mencoba lagi.
 
 ### TASK-28: Halaman riwayat kehadiran siswa
 
