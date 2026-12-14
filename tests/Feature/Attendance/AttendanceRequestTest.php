@@ -266,3 +266,23 @@ test('a student only sees their own requests, newest first', function () {
         ->assertJsonPath('data.1.id', $older->id)
         ->assertJsonPath('data.0.subject_name', $session->assignment->subject->name);
 });
+
+test('status counts cover every visible request regardless of the status filter', function () {
+    ['teacher' => $teacher, 'student' => $student, 'session' => $session] = attendanceRequestFixture();
+
+    makeAttendanceRequest($session, $student);
+    makeAttendanceRequest($session, $student)->forceFill(['status' => AttendanceRequestStatus::Approved])->save();
+    makeAttendanceRequest($session, $student)->forceFill(['status' => AttendanceRequestStatus::Rejected])->save();
+    makeAttendanceRequest($session, $student)->forceFill(['status' => AttendanceRequestStatus::Rejected])->save();
+
+    ['student' => $otherStudent, 'session' => $otherSession] = attendanceRequestFixture();
+    makeAttendanceRequest($otherSession, $otherStudent);
+
+    $this->actingAs($teacher)
+        ->getJson(route('attendance.requests.index', ['status' => 'pending']))
+        ->assertOk()
+        ->assertJsonCount(1, 'data')
+        ->assertJsonPath('meta.counts.PENDING', 1)
+        ->assertJsonPath('meta.counts.APPROVED', 1)
+        ->assertJsonPath('meta.counts.REJECTED', 2);
+});

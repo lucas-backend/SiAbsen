@@ -12,6 +12,7 @@ use App\Models\AttendanceSession;
 use App\Models\ClassStudent;
 use App\Models\User;
 use App\Services\AttendanceService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -40,20 +41,25 @@ class AttendanceRequestController extends Controller
 
         $user = $this->currentUser($request);
 
-        $requests = AttendanceRequest::query()
-            ->with(self::RELATIONS)
+        $visible = AttendanceRequest::query()
             ->when(! $user->isAdmin(), function ($query) use ($user): void {
                 $query->whereHas('session', function ($session) use ($user): void {
                     $session->where('created_by', $user->getKey())
                         ->orWhereHas('assignment', fn ($assignment) => $assignment->where('teacher_id', $user->getKey()));
                 });
-            })
+            });
+
+        // Dihitung sebelum filter status agar angka di semua tab tetap benar.
+        $counts = $this->countsByStatus($visible->clone());
+
+        $requests = $visible
+            ->with(self::RELATIONS)
             ->when($request->filled('status'), fn ($query) => $query->where('status', strtoupper((string) $request->query('status'))))
             ->orderByDesc('created_at')
             ->get()
             ->map(fn (AttendanceRequest $attendanceRequest): array => $this->transform($attendanceRequest));
 
-        return response()->json(['data' => $requests]);
+        return response()->json(['data' => $requests, 'meta' => ['counts' => $counts]]);
     }
 
     /**
@@ -153,6 +159,26 @@ class AttendanceRequestController extends Controller
                 'session_id' => __('Anda sudah tercatat hadir di sesi ini.'),
             ]);
         }
+    }
+
+    /**
+     * @param  Builder<AttendanceRequest>  $query
+     * @return array<string, int>
+     */
+    private function countsByStatus(Builder $query): array
+    {
+        $totals = $query->toBase()
+            ->selectRaw('status, count(*) as total')
+            ->groupBy('status')
+            ->pluck('total', 'status');
+
+        $counts = [];
+
+        foreach (AttendanceRequestStatus::cases() as $status) {
+            $counts[$status->value] = (int) $totals->get($status->value, 0);
+        }
+
+        return $counts;
     }
 
     private function currentUser(Request $request): User

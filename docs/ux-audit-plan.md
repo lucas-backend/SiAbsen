@@ -449,10 +449,11 @@ Aturan untuk semua task:
 - **Jangan ubah**: `AttendanceService::reviewRequest`.
 - **Bergantung pada**: TASK-01, TASK-02, TASK-06, TASK-15
 - **Kriteria selesai**:
-    - [ ] Di tab Menunggu, angka Disetujui/Ditolak sesuai jumlah sebenarnya.
-    - [ ] Di mode gelap, nama siswa terbaca jelas.
-    - [ ] Satu ketukan pada "Tolak" belum mengubah data.
+    - [x] Di tab Menunggu, angka Disetujui/Ditolak sesuai jumlah sebenarnya.
+    - [ ] Di mode gelap, nama siswa terbaca jelas. _(perlu dicek manual di browser)_
+    - [ ] Satu ketukan pada "Tolak" belum mengubah data. _(perlu dicek manual di browser)_
 - **Estimasi**: M
+- **Catatan eksekusi**: Teks dialog menyesuaikan keputusan: untuk persetujuan menyebut jenis yang diajukan (Izin/Sakit), untuk penolakan "Status kehadiran siswa tidak berubah", karena kalimat pada rencana hanya benar untuk persetujuan Izin.
 
 ### TASK-18: Pagination dan periode default rekap (server)
 
