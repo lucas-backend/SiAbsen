@@ -13,6 +13,7 @@ use App\Models\SchoolClass;
 use App\Models\TeacherAssignment;
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -37,10 +38,13 @@ class AttendanceService
         $assignment = TeacherAssignment::query()->findOrFail((int) $data['assignment_id']);
         $timezone = (string) config('attendance.timezone');
 
-        $startAt = CarbonImmutable::parse((string) $data['start_at'], $timezone);
+        // Disimpan dan dibandingkan dalam zona waktu aplikasi, apa pun offset masukannya.
+        $appTimezone = (string) config('app.timezone');
+
+        $startAt = CarbonImmutable::parse((string) $data['start_at'], $timezone)->setTimezone($appTimezone);
 
         $endAt = isset($data['end_at'])
-            ? CarbonImmutable::parse((string) $data['end_at'], $timezone)
+            ? CarbonImmutable::parse((string) $data['end_at'], $timezone)->setTimezone($appTimezone)
             : $startAt->addMinutes((int) config('attendance.default_duration_minutes', 120));
 
         if ($endAt->lessThanOrEqualTo($startAt)) {
@@ -55,16 +59,73 @@ class AttendanceService
 
         $class = $assignment->schoolClass;
 
-        return AttendanceSession::query()->create([
-            'assignment_id' => $assignment->getKey(),
-            'class_id' => $assignment->class_id,
-            'session_date' => $sessionDate,
-            'start_at' => $startAt,
-            'end_at' => $endAt,
-            'qr_payload' => $this->generateQrPayload(),
-            'created_by' => $creator->getKey(),
-            'latitude' => $data['latitude'] ?? $class?->latitude,
-            'longitude' => $data['longitude'] ?? $class?->longitude,
+        $overlaps = AttendanceSession::query()
+            ->where('assignment_id', $assignment->getKey())
+            ->where('start_at', '<', $endAt)
+            ->where('end_at', '>', $startAt)
+            ->exists();
+
+        if ($overlaps) {
+            throw $this->overlappingSession();
+        }
+
+        try {
+            return AttendanceSession::query()->create([
+                'assignment_id' => $assignment->getKey(),
+                'class_id' => $assignment->class_id,
+                'session_date' => $sessionDate,
+                'start_at' => $startAt,
+                'end_at' => $endAt,
+                'qr_payload' => $this->generateQrPayload(),
+                'created_by' => $creator->getKey(),
+                'latitude' => $data['latitude'] ?? $class?->latitude,
+                'longitude' => $data['longitude'] ?? $class?->longitude,
+            ]);
+        } catch (UniqueConstraintViolationException) {
+            // Dua permintaan bersamaan bisa sama-sama lolos pemeriksaan di atas.
+            throw $this->overlappingSession();
+        }
+    }
+
+    /**
+     * Akhiri sesi yang sedang berlangsung sekarang juga.
+     */
+    public function closeSession(AttendanceSession $session): AttendanceSession
+    {
+        $now = CarbonImmutable::now();
+
+        if (! $now->between($session->start_at, $session->end_at, false)) {
+            throw ValidationException::withMessages([
+                'session' => __('Hanya sesi yang sedang berlangsung yang bisa ditutup.'),
+            ]);
+        }
+
+        $session->update(['end_at' => $now]);
+
+        return $session;
+    }
+
+    /**
+     * Batalkan sesi yang belum berisi data kehadiran maupun pengajuan izin.
+     */
+    public function cancelSession(AttendanceSession $session): void
+    {
+        $hasData = $session->records()->exists()
+            || AttendanceRequest::query()->where('session_id', $session->getKey())->exists();
+
+        if ($hasData) {
+            throw ValidationException::withMessages([
+                'session' => __('Sesi sudah berisi data kehadiran atau izin dan tidak bisa dibatalkan. Tutup sesi sebagai gantinya.'),
+            ]);
+        }
+
+        $session->delete();
+    }
+
+    private function overlappingSession(): ValidationException
+    {
+        return ValidationException::withMessages([
+            'start_at' => __('Sudah ada sesi untuk mata pelajaran ini pada rentang waktu tersebut.'),
         ]);
     }
 

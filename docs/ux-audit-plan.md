@@ -367,10 +367,11 @@ Aturan untuk semua task:
 - **Jangan ubah**: policy dan migration.
 - **Bergantung pada**: TASK-11
 - **Kriteria selesai**:
-    - [ ] Test: membuka sesi beririsan menghasilkan 422, bukan 500.
-    - [ ] Test: sesi kosong bisa dihapus; sesi berisi record atau pengajuan ditolak 422.
-    - [ ] Test: guru lain menerima 403 pada kedua aksi.
+    - [x] Test: membuka sesi beririsan menghasilkan 422, bukan 500.
+    - [x] Test: sesi kosong bisa dihapus; sesi berisi record atau pengajuan ditolak 422.
+    - [x] Test: guru lain menerima 403 pada kedua aksi.
 - **Estimasi**: M
+- **Catatan eksekusi**: Aturan domain ditaruh di AttendanceService (closeSession, cancelSession). Selain cek tumpang tindih, waktu sesi kini dikonversi ke zona aplikasi (UTC) sebelum disimpan, karena masukan tanpa "Z" sebelumnya tersimpan sebagai jam Jakarta dan membuat perbandingan meleset 7 jam. Jalur UniqueConstraintViolationException hanya terpicu saat balapan dua permintaan, jadi tidak diuji.
 
 ### TASK-14: Pemilih sesi dan status QR di halaman guru
 

@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Services\AttendanceService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
 
 class AttendanceSessionController extends Controller
@@ -70,6 +71,32 @@ class AttendanceSessionController extends Controller
                 'participants' => $this->attendance->sessionSummary($attendanceSession),
             ],
         ]);
+    }
+
+    /**
+     * Tutup sesi yang sedang berlangsung.
+     */
+    public function close(AttendanceSession $attendanceSession): JsonResponse
+    {
+        Gate::authorize('update', $attendanceSession);
+
+        $session = $this->attendance->closeSession($attendanceSession);
+
+        return response()->json([
+            'data' => $this->transform($session->load(['schoolClass', 'assignment.subject'])),
+        ]);
+    }
+
+    /**
+     * Batalkan sesi yang belum berisi data.
+     */
+    public function destroy(AttendanceSession $attendanceSession): Response
+    {
+        Gate::authorize('delete', $attendanceSession);
+
+        $this->attendance->cancelSession($attendanceSession);
+
+        return response()->noContent();
     }
 
     private function currentUser(Request $request): User

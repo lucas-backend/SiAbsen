@@ -20,6 +20,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('attendance/sessions', [AttendanceSessionController::class, 'index'])->name('attendance.sessions.index');
         Route::post('attendance/sessions', [AttendanceSessionController::class, 'store'])->name('attendance.sessions.store');
         Route::get('attendance/sessions/{attendanceSession}', [AttendanceSessionController::class, 'show'])->name('attendance.sessions.show');
+        Route::patch('attendance/sessions/{attendanceSession}/close', [AttendanceSessionController::class, 'close'])->name('attendance.sessions.close');
+        Route::delete('attendance/sessions/{attendanceSession}', [AttendanceSessionController::class, 'destroy'])->name('attendance.sessions.destroy');
         Route::get('attendance/assignments', AttendanceAssignmentController::class)->name('attendance.assignments.index');
 
         Route::get('attendance/requests', [AttendanceRequestController::class, 'index'])->name('attendance.requests.index');
