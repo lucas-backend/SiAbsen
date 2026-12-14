@@ -6,6 +6,7 @@ use App\Enums\AttendanceStatus;
 use App\Models\SchoolClass;
 use App\Models\User;
 use App\Services\ReportService;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -16,6 +17,11 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AttendanceReportController extends Controller
 {
+    private const ROWS_PER_PAGE = 50;
+
+    /** Periode bawaan halaman rekap, dalam hari ke belakang. */
+    private const DEFAULT_PERIOD_DAYS = 30;
+
     public function __construct(
         private readonly ReportService $reports,
     ) {}
@@ -47,7 +53,8 @@ class AttendanceReportController extends Controller
     }
 
     /**
-     * Data rekap (baris + ringkasan) sesuai filter.
+     * Data rekap sesuai filter: satu halaman baris, terbaru dulu, dengan
+     * ringkasan yang dihitung dari seluruh baris.
      */
     public function data(Request $request): JsonResponse
     {
@@ -55,8 +62,28 @@ class AttendanceReportController extends Controller
 
         $user = $this->currentUser($request);
         $filters = $this->validatedFilters($request, $user);
+        $requestedPage = (int) ($request->validate([
+            'page' => ['nullable', 'integer', 'min:1'],
+        ])['page'] ?? 1);
 
-        return response()->json(['data' => $this->reports->report($user, $filters)]);
+        $report = $this->reports->report($user, $filters, 'desc');
+
+        $total = count($report['rows']);
+        $lastPage = max(1, (int) ceil($total / self::ROWS_PER_PAGE));
+        $page = min($requestedPage, $lastPage);
+
+        return response()->json([
+            'data' => [
+                'rows' => array_slice($report['rows'], ($page - 1) * self::ROWS_PER_PAGE, self::ROWS_PER_PAGE),
+                'summary' => $report['summary'],
+            ],
+            'meta' => [
+                'page' => $page,
+                'per_page' => self::ROWS_PER_PAGE,
+                'last_page' => $lastPage,
+                'total' => $total,
+            ],
+        ]);
     }
 
     /**
@@ -163,11 +190,11 @@ class AttendanceReportController extends Controller
     }
 
     /**
-     * @return array<string, string|null>
+     * @return array<string, string>
      */
     private function filtersFromRequest(Request $request): array
     {
-        return [
+        $filters = [
             'education_level_id' => $this->queryValue($request, 'education_level_id'),
             'class_id' => $this->queryValue($request, 'class_id'),
             'subject_id' => $this->queryValue($request, 'subject_id'),
@@ -176,13 +203,23 @@ class AttendanceReportController extends Controller
             'date_to' => $this->queryValue($request, 'date_to'),
             'status' => $this->queryValue($request, 'status'),
         ];
+
+        // Tanggal yang sengaja dikosongkan (`date_from=`) tetap kosong.
+        if (! $request->query->has('date_from') && ! $request->query->has('date_to')) {
+            $today = CarbonImmutable::now((string) config('attendance.timezone'));
+
+            $filters['date_from'] = $today->subDays(self::DEFAULT_PERIOD_DAYS)->toDateString();
+            $filters['date_to'] = $today->toDateString();
+        }
+
+        return $filters;
     }
 
-    private function queryValue(Request $request, string $key): ?string
+    private function queryValue(Request $request, string $key): string
     {
         $value = $request->query($key);
 
-        return is_scalar($value) ? (string) $value : null;
+        return is_scalar($value) ? (string) $value : '';
     }
 
     /**

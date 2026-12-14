@@ -468,9 +468,10 @@ Aturan untuk semua task:
 - **Jangan ubah**: isi dan kolom CSV; ekspor tetap memuat semua baris sesuai filter. Pemotongan dilakukan di memori, jangan menulis ulang query.
 - **Bergantung pada**: -
 - **Kriteria selesai**:
-    - [ ] Test: 60 baris menghasilkan 50 di halaman 1, 10 di halaman 2, dan `summary.total` 60 di keduanya.
-    - [ ] Test ekspor lama lulus tanpa perubahan.
+    - [x] Test: 60 baris menghasilkan 50 di halaman 1, 10 di halaman 2, dan `summary.total` 60 di keduanya.
+    - [x] Test ekspor lama lulus tanpa perubahan.
 - **Estimasi**: M
+- **Catatan eksekusi**: meta diletakkan sejajar dengan data (seperti meta.counts di pengajuan izin). Nomor halaman yang melewati halaman terakhir dijepit ke halaman terakhir.
 
 ### TASK-19: UI rekap yang cepat dan bisa dipulihkan
 

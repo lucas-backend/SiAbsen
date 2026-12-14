@@ -23,11 +23,12 @@ class ReportService
      * Rekap lengkap (baris detail + ringkasan) sesuai filter.
      *
      * @param  array<string, mixed>  $filters
+     * @param  'asc'|'desc'  $direction  Urutan sesi menurut waktu.
      * @return array{rows: array<int, array<string, mixed>>, summary: array<string, mixed>}
      */
-    public function report(User $user, array $filters): array
+    public function report(User $user, array $filters, string $direction = 'asc'): array
     {
-        $rows = $this->rows($user, $filters);
+        $rows = $this->rows($user, $filters, $direction);
 
         return [
             'rows' => $rows,
@@ -40,11 +41,12 @@ class ReportService
      * `TIDAK_HADIR` dihitung saat baca.
      *
      * @param  array<string, mixed>  $filters
+     * @param  'asc'|'desc'  $direction
      * @return array<int, array<string, mixed>>
      */
-    public function rows(User $user, array $filters): array
+    public function rows(User $user, array $filters, string $direction = 'asc'): array
     {
-        $sessions = $this->sessionsQuery($user, $filters)->get();
+        $sessions = $this->sessionsQuery($user, $filters, $direction)->get();
 
         if ($sessions->isEmpty()) {
             return [];
@@ -150,9 +152,10 @@ class ReportService
      * Query sesi absensi yang sudah dibatasi oleh hak akses dan filter bertingkat.
      *
      * @param  array<string, mixed>  $filters
+     * @param  'asc'|'desc'  $direction
      * @return Builder<AttendanceSession>
      */
-    public function sessionsQuery(User $user, array $filters): Builder
+    public function sessionsQuery(User $user, array $filters, string $direction = 'asc'): Builder
     {
         return AttendanceSession::query()
             ->with(['schoolClass', 'assignment.subject', 'records'])
@@ -189,8 +192,8 @@ class ReportService
                 isset($filters['date_to']),
                 fn (Builder $query) => $query->whereDate('session_date', '<=', $filters['date_to']),
             )
-            ->orderBy('session_date')
-            ->orderBy('start_at');
+            ->orderBy('session_date', $direction)
+            ->orderBy('start_at', $direction);
     }
 
     /**

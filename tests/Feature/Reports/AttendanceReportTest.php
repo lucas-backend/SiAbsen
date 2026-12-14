@@ -244,3 +244,68 @@ test('the report and nested search pages render with their initial props', funct
             ->component('reports/search')
             ->has('educationLevels'));
 });
+
+test('report rows are paginated newest first while the summary covers every row', function () {
+    $scenario = reportScenario();
+
+    $dates = [...array_map(fn (int $day): string => "2026-02-{$day}", range(11, 28)), '2026-03-01'];
+
+    foreach ($dates as $date) {
+        AttendanceSession::factory()->create([
+            'assignment_id' => $scenario['assignment']->id,
+            'class_id' => $scenario['class']->id,
+            'session_date' => $date,
+            'start_at' => "{$date} 07:00:00",
+            'end_at' => "{$date} 09:00:00",
+        ]);
+    }
+
+    $page = fn (int $number) => $this->actingAs($scenario['teacher'])
+        ->getJson(route('reports.data', ['page' => $number]))
+        ->assertOk()
+        ->assertJsonPath('data.summary.total', 60)
+        ->assertJsonPath('meta.total', 60)
+        ->assertJsonPath('meta.last_page', 2)
+        ->assertJsonPath('meta.page', $number);
+
+    $page(1)->assertJsonCount(50, 'data.rows')
+        ->assertJsonPath('data.rows.0.session_date', '2026-03-01');
+    $page(2)->assertJsonCount(10, 'data.rows');
+});
+
+test('the report page defaults to the last thirty days unless dates are in the url', function () {
+    $this->travelTo('2026-03-31 03:00:00');
+    $teacher = User::factory()->teacher()->create();
+
+    $this->actingAs($teacher)
+        ->get(route('reports.index'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('filters.date_from', '2026-03-01')
+            ->where('filters.date_to', '2026-03-31')
+            ->where('filters.class_id', ''));
+
+    $this->actingAs($teacher)
+        ->get(route('reports.index', ['date_from' => '', 'date_to' => '']))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('filters.date_from', '')
+            ->where('filters.date_to', ''));
+});
+
+test('the exported csv keeps sessions in chronological order', function () {
+    $scenario = reportScenario();
+
+    AttendanceSession::factory()->create([
+        'assignment_id' => $scenario['assignment']->id,
+        'class_id' => $scenario['class']->id,
+        'session_date' => '2026-02-11',
+        'start_at' => '2026-02-11 07:00:00',
+        'end_at' => '2026-02-11 09:00:00',
+    ]);
+
+    $csv = $this->actingAs($scenario['teacher'])
+        ->get(route('reports.export'))
+        ->assertOk()
+        ->streamedContent();
+
+    expect(strpos($csv, '2026-02-10'))->toBeLessThan(strpos($csv, '2026-02-11'));
+});
