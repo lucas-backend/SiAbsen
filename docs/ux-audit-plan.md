@@ -678,10 +678,11 @@ Aturan untuk semua task:
 - **Jangan ubah**: alur Fortify, `remember: true`, dan tata letak dua kolom di desktop.
 - **Bergantung pada**: TASK-01, TASK-03, TASK-06
 - **Kriteria selesai**:
-    - [ ] Pengguna masuk yang membuka `/` tiba di dashboard.
-    - [ ] Login gagal: email tetap terisi dan error ada di bawah field email.
-    - [ ] Pengelola kata sandi browser menawarkan isi otomatis.
+    - [x] Pengguna masuk yang membuka `/` tiba di dashboard.
+    - [ ] Login gagal: email tetap terisi dan error ada di bawah field email. _(perlu dicek manual di browser)_
+    - [ ] Pengelola kata sandi browser menawarkan isi otomatis. _(perlu dicek manual di browser)_
 - **Estimasi**: M
+- **Catatan eksekusi**: Splash memakai useSyncExternalStore agar aman bila halaman dirender di server. Rute / mengirim status sesi ke halaman login.
 
 ### TASK-30: Settings berbahasa Indonesia
 

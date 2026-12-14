@@ -7,9 +7,15 @@ use App\Http\Controllers\AttendanceRequestController;
 use App\Http\Controllers\AttendanceScanController;
 use App\Http\Controllers\AttendanceSessionController;
 use App\Http\Controllers\StudentAttendanceController;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use Inertia\Inertia;
 
-Route::inertia('/', 'auth/login')->name('home');
+Route::get('/', function (Request $request) {
+    return $request->user()
+        ? to_route('dashboard')
+        : Inertia::render('auth/login', ['status' => $request->session()->get('status')]);
+})->name('home');
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::inertia('dashboard', 'dashboard')->name('dashboard');
