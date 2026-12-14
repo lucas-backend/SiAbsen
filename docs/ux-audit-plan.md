@@ -163,10 +163,11 @@ Aturan untuk semua task:
 - **Jangan ubah**: aturan validasi; jangan menambah paket Composer.
 - **Bergantung pada**: -
 - **Kriteria selesai**:
-    - [ ] Login salah menampilkan "Email atau kata sandi salah."
-    - [ ] `<html lang="id">` terlihat di sumber halaman.
-    - [ ] Mengosongkan nama di profil menampilkan pesan berbahasa Indonesia.
+    - [x] Login salah menampilkan "Email atau kata sandi salah."
+    - [x] `<html lang="id">` terlihat di sumber halaman.
+    - [x] Mengosongkan nama di profil menampilkan pesan berbahasa Indonesia.
 - **Estimasi**: M
+- **Catatan eksekusi**: Diverifikasi dengan `tests/Feature/LocaleTest.php` (tambahan). `compose.yaml` dan `docker/` tidak menetapkan `APP_LOCALE`.
 
 ### TASK-04: Halaman error ramah untuk Inertia
 
