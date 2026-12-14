@@ -14,7 +14,12 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { ApiError, apiRequest } from '@/lib/api';
 import { attendanceStatusMeta } from '@/lib/attendance-status';
 import type { StatusMeta } from '@/lib/attendance-status';
-import { formatDuration, formatLongDate, formatRange } from '@/lib/format';
+import {
+    formatDuration,
+    formatLongDate,
+    formatRange,
+    todayInSchool,
+} from '@/lib/format';
 import { logout } from '@/routes';
 import attendance from '@/routes/attendance';
 import { edit as editProfile } from '@/routes/profile';
@@ -39,13 +44,6 @@ type TodaySession = {
     /** Hanya untuk siswa. */
     status?: StudentAttendanceHistoryItem['status'];
 };
-
-/** Tanggal hari ini menurut zona waktu sekolah, format YYYY-MM-DD. */
-function todayInSchool(): string {
-    return new Intl.DateTimeFormat('en-CA', {
-        timeZone: 'Asia/Jakarta',
-    }).format(new Date());
-}
 
 function isActive(session: TodaySession, now: number): boolean {
     return (

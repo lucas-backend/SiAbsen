@@ -389,11 +389,12 @@ Aturan untuk semua task:
 - **Jangan ubah**: `encodeAttendanceQr`, interval polling 5 detik.
 - **Bergantung pada**: TASK-01, TASK-02, TASK-05, TASK-06, TASK-13
 - **Kriteria selesai**:
-    - [ ] Guru bisa berpindah ke sesi kemarin dan melihat monitornya.
-    - [ ] QR tidak tampil setelah sesi berakhir.
-    - [ ] QR tampil dan bertanda aktif 10 menit sebelum jam mulai.
-    - [ ] QR tidak hilang saat menekan muat ulang.
+    - [ ] Guru bisa berpindah ke sesi kemarin dan melihat monitornya. _(perlu dicek manual di browser)_
+    - [ ] QR tidak tampil setelah sesi berakhir. _(perlu dicek manual di browser)_
+    - [ ] QR tampil dan bertanda aktif 10 menit sebelum jam mulai. _(perlu dicek manual di browser)_
+    - [ ] QR tidak hilang saat menekan muat ulang. _(perlu dicek manual di browser)_
 - **Estimasi**: L
+- **Catatan eksekusi**: Keempat kriteria sudah diimplementasikan tetapi hanya bisa dibuktikan di browser (tidak ada test runner frontend). Logika keadaan sesi ada di lib/session-window.ts. Pemilih sesi punya grup tambahan "Mendatang" untuk sesi bertanggal setelah hari ini. todayInSchool() dipindah ke lib/format.ts agar dipakai bersama Beranda. Filter "Bolos" dan daftar peserta dibiarkan untuk TASK-27.
 
 ### TASK-15: Status pengajuan izin dan pencegahan duplikat (server)
 

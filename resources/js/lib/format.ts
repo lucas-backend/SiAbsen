@@ -73,3 +73,10 @@ export function formatDuration(milliseconds: number | null): string {
         ? `${pad(hours)}:${pad(minutes)}:${pad(seconds)}`
         : `${pad(minutes)}:${pad(seconds)}`;
 }
+
+/** Tanggal hari ini menurut zona waktu sekolah, format YYYY-MM-DD. */
+export function todayInSchool(): string {
+    return new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Jakarta',
+    }).format(new Date());
+}

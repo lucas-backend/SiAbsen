@@ -1,16 +1,17 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Head, Link } from '@inertiajs/react';
-import { QRCodeSVG } from 'qrcode.react';
-import {
-    AlertCircle,
-    ChevronLeft,
-    Clock,
-    Loader2,
-    Plus,
-    RefreshCw,
-} from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Head } from '@inertiajs/react';
+import { AlertCircle, Clock, Loader2, Plus, RefreshCw } from 'lucide-react';
+import { toast } from 'sonner';
+import ConfirmDialog from '@/components/confirm-dialog';
+import PageHeader from '@/components/page-header';
+import StandalonePage from '@/components/standalone-page';
+import SessionPicker from '@/components/teacher/session-picker';
+import SessionQrCard from '@/components/teacher/session-qr-card';
+import { Button } from '@/components/ui/button';
 import { ApiError, apiRequest } from '@/lib/api';
-import { encodeAttendanceQr } from '@/lib/attendance-qr';
+import { formatClock, formatRange } from '@/lib/format';
+import { sessionWindow } from '@/lib/session-window';
+import { cn } from '@/lib/utils';
 import { dashboard } from '@/routes';
 import attendance from '@/routes/attendance';
 import type {
@@ -22,6 +23,7 @@ import type {
 
 type ClassTab = 'qr' | 'monitor';
 type ClassFilter = 'semua' | 'hadir' | 'bolos';
+type PendingAction = 'close' | 'cancel';
 
 const POLL_INTERVAL_MS = 5000;
 
@@ -32,27 +34,14 @@ function toLocalInput(date: Date): string {
     return local.toISOString().slice(0, 16);
 }
 
-function formatClock(iso: string): string {
-    return new Date(iso).toLocaleTimeString('id-ID', {
-        hour: '2-digit',
-        minute: '2-digit',
-    });
-}
+/** Sesi yang sedang bisa discan, atau yang paling baru. */
+function defaultSessionId(sessions: AttendanceSession[]): number | null {
+    const now = Date.now();
+    const active = sessions.find(
+        (session) => sessionWindow(session, now).active,
+    );
 
-function formatRange(session: AttendanceSession): string {
-    return `${formatClock(session.start_at)}-${formatClock(session.end_at)}`;
-}
-
-function formatDuration(milliseconds: number): string {
-    const totalSeconds = Math.max(0, Math.floor(milliseconds / 1000));
-    const hours = Math.floor(totalSeconds / 3600);
-    const minutes = Math.floor((totalSeconds % 3600) / 60);
-    const seconds = totalSeconds % 60;
-    const pad = (value: number) => String(value).padStart(2, '0');
-
-    return hours > 0
-        ? `${pad(hours)}:${pad(minutes)}:${pad(seconds)}`
-        : `${pad(minutes)}:${pad(seconds)}`;
+    return active?.id ?? sessions[0]?.id ?? null;
 }
 
 function statusBadge(status: AttendanceRecordStatus): {
@@ -89,10 +78,16 @@ export default function TeacherClassView() {
     const [selectedSessionId, setSelectedSessionId] = useState<number | null>(
         null,
     );
-    const [participants, setParticipants] = useState<AttendanceParticipant[]>(
-        [],
-    );
+    const [summary, setSummary] = useState<{
+        sessionId: number;
+        participants: AttendanceParticipant[];
+    } | null>(null);
     const [isLoading, setIsLoading] = useState(true);
+    const [isRefreshing, setIsRefreshing] = useState(false);
+    const [pendingAction, setPendingAction] = useState<PendingAction | null>(
+        null,
+    );
+    const [isActing, setIsActing] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [now, setNow] = useState(() => Date.now());
 
@@ -104,6 +99,7 @@ export default function TeacherClassView() {
     );
     const [isCreating, setIsCreating] = useState(false);
     const [createError, setCreateError] = useState<string | null>(null);
+    const assignmentSelectRef = useRef<HTMLSelectElement>(null);
 
     const selectedSession = useMemo(
         () =>
@@ -112,8 +108,19 @@ export default function TeacherClassView() {
         [sessions, selectedSessionId],
     );
 
-    const loadSessions = useCallback(async () => {
-        setIsLoading(true);
+    // Data monitor hanya dipakai bila memang milik sesi yang sedang dipilih.
+    const hasSummary = summary?.sessionId === selectedSessionId;
+    const participants = useMemo(
+        () => (summary && hasSummary ? summary.participants : []),
+        [summary, hasSummary],
+    );
+
+    const loadSessions = useCallback(async ({ silent = false } = {}) => {
+        if (silent) {
+            setIsRefreshing(true);
+        } else {
+            setIsLoading(true);
+        }
 
         try {
             const [sessionsResponse, assignmentsResponse] = await Promise.all([
@@ -127,34 +134,27 @@ export default function TeacherClassView() {
 
             setSessions(sessionsResponse.data);
             setAssignments(assignmentsResponse.data);
-            setSelectedSessionId((previous) => {
-                if (
-                    previous &&
-                    sessionsResponse.data.some(
-                        (session) => session.id === previous,
-                    )
-                ) {
-                    return previous;
-                }
-
-                const currentTime = Date.now();
-                const active = sessionsResponse.data.find(
-                    (session) =>
-                        new Date(session.start_at).getTime() <= currentTime &&
-                        currentTime <= new Date(session.end_at).getTime(),
-                );
-
-                return active?.id ?? sessionsResponse.data[0]?.id ?? null;
-            });
+            setSelectedSessionId((previous) =>
+                sessionsResponse.data.some((session) => session.id === previous)
+                    ? previous
+                    : defaultSessionId(sessionsResponse.data),
+            );
             setError(null);
         } catch (requestError) {
-            setError(
+            const message =
                 requestError instanceof ApiError
                     ? requestError.message
-                    : 'Gagal memuat data sesi absensi.',
-            );
+                    : 'Gagal memuat data sesi absensi.';
+
+            // Muat ulang diam-diam tidak boleh menghilangkan QR yang tampil.
+            if (silent) {
+                toast.error(message);
+            } else {
+                setError(message);
+            }
         } finally {
             setIsLoading(false);
+            setIsRefreshing(false);
         }
     }, []);
 
@@ -167,7 +167,10 @@ export default function TeacherClassView() {
                 };
             }>(attendance.sessions.show({ attendanceSession: sessionId }).url);
 
-            setParticipants(response.data.participants);
+            setSummary({
+                sessionId,
+                participants: response.data.participants,
+            });
             setSessions((previous) =>
                 previous.map((session) =>
                     session.id === sessionId ? response.data.session : session,
@@ -184,8 +187,6 @@ export default function TeacherClassView() {
 
     useEffect(() => {
         if (!selectedSessionId) {
-            setParticipants([]);
-
             return;
         }
 
@@ -210,6 +211,12 @@ export default function TeacherClassView() {
             setAssignmentId(String(assignments[0].id));
         }
     }, [assignments, assignmentId]);
+
+    useEffect(() => {
+        if (showCreate) {
+            assignmentSelectRef.current?.focus();
+        }
+    }, [showCreate]);
 
     const stats = useMemo(() => {
         const hadir = participants.filter(
@@ -243,34 +250,72 @@ export default function TeacherClassView() {
         return true;
     });
 
-    const windowState = useMemo(() => {
-        if (!selectedSession) {
-            return { active: false, label: 'Tidak ada sesi' };
+    const windowState = sessionWindow(selectedSession, now);
+    const canClose = windowState.phase === 'running';
+    const canCancel =
+        selectedSession !== null &&
+        hasSummary &&
+        participants.every(
+            (participant) => participant.status === 'TIDAK_HADIR',
+        );
+
+    const reload = () => {
+        void loadSessions({ silent: error === null });
+
+        if (selectedSessionId) {
+            void loadSummary(selectedSessionId);
+        }
+    };
+
+    const handleConfirmAction = async () => {
+        if (!selectedSession || !pendingAction) {
+            return;
         }
 
-        const start = new Date(selectedSession.start_at).getTime();
-        const end = new Date(selectedSession.end_at).getTime();
+        const target = { attendanceSession: selectedSession.id };
 
-        if (now < start) {
-            return {
-                active: false,
-                label: `Dibuka dalam ${formatDuration(start - now)}`,
-            };
+        setIsActing(true);
+
+        try {
+            if (pendingAction === 'close') {
+                const response = await apiRequest<{ data: AttendanceSession }>(
+                    attendance.sessions.close(target).url,
+                    { method: 'PATCH' },
+                );
+
+                setSessions((previous) =>
+                    previous.map((session) =>
+                        session.id === response.data.id
+                            ? response.data
+                            : session,
+                    ),
+                );
+                setNow(Date.now());
+                toast.success('Sesi ditutup.');
+            } else {
+                await apiRequest(attendance.sessions.destroy(target).url, {
+                    method: 'DELETE',
+                });
+
+                const remaining = sessions.filter(
+                    (session) => session.id !== selectedSession.id,
+                );
+
+                setSessions(remaining);
+                setSelectedSessionId(defaultSessionId(remaining));
+                toast.success('Sesi dibatalkan.');
+            }
+        } catch (requestError) {
+            toast.error(
+                requestError instanceof ApiError
+                    ? requestError.message
+                    : 'Tindakan gagal. Coba lagi.',
+            );
+        } finally {
+            setIsActing(false);
+            setPendingAction(null);
         }
-
-        if (now > end) {
-            return { active: false, label: 'Sesi berakhir' };
-        }
-
-        return { active: true, label: formatDuration(end - now) };
-    }, [selectedSession, now]);
-
-    const qrValue = selectedSession
-        ? encodeAttendanceQr({
-              sessionId: selectedSession.id,
-              qrPayload: selectedSession.qr_payload,
-          })
-        : '';
+    };
 
     const handleCreateSession = async (event: React.FormEvent) => {
         event.preventDefault();
@@ -317,123 +362,128 @@ export default function TeacherClassView() {
 
     return (
         <>
-            <Head title="Tampilan Guru - SiAbsen" />
-            <div className="min-h-dvh bg-slate-50 pb-6">
-                <div className="bg-[#1E3A8A] pt-12 pb-6 md:pt-6">
-                    <div className="mx-auto flex w-full max-w-6xl items-center gap-3 px-4 md:px-6">
-                        <Link
-                            href={dashboard()}
-                            className="text-white hover:opacity-80"
-                        >
-                            <ChevronLeft size={28} />
-                        </Link>
-                        <div>
-                            <p className="text-xs text-blue-100">
-                                {activeTab === 'qr'
-                                    ? 'Absensi Kelas'
-                                    : selectedSession
-                                      ? `${selectedSession.class_name ?? 'Kelas'} ${formatRange(selectedSession)}`
-                                      : 'Belum ada sesi aktif'}
-                            </p>
-                            <h1 className="text-xl font-bold tracking-wide text-white">
-                                {activeTab === 'qr'
-                                    ? 'QR CODE KELAS'
-                                    : 'Monitor Kehadiran'}
-                            </h1>
-                        </div>
+            <Head title="Kelas & QR" />
+            <StandalonePage className="pb-6">
+                <PageHeader
+                    title={
+                        activeTab === 'qr'
+                            ? 'QR Code Kelas'
+                            : 'Monitor Kehadiran'
+                    }
+                    eyebrow={
+                        activeTab === 'qr' || !selectedSession
+                            ? 'Absensi Kelas'
+                            : `${selectedSession.class_name ?? 'Kelas'} ${formatRange(selectedSession.start_at, selectedSession.end_at)}`
+                    }
+                    backHref={dashboard()}
+                    actions={
                         <button
                             type="button"
-                            onClick={() => void loadSessions()}
-                            className="ml-auto text-white/80 hover:text-white"
-                            title="Muat ulang"
+                            onClick={reload}
+                            disabled={isRefreshing}
+                            aria-label="Muat ulang"
+                            className="flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-white/10"
                         >
-                            <RefreshCw size={18} />
+                            <RefreshCw
+                                size={20}
+                                aria-hidden="true"
+                                className={cn(isRefreshing && 'animate-spin')}
+                            />
                         </button>
-                    </div>
-                </div>
+                    }
+                />
 
                 <div className="mx-auto w-full max-w-6xl">
                     {isLoading ? (
-                        <div className="flex flex-col items-center justify-center py-24 text-gray-400">
-                            <Loader2 size={32} className="animate-spin" />
+                        <div
+                            role="status"
+                            className="flex flex-col items-center justify-center py-24 text-gray-500"
+                        >
+                            <Loader2
+                                size={32}
+                                className="animate-spin"
+                                aria-hidden="true"
+                            />
                             <p className="mt-3 text-xs">
                                 Memuat sesi absensi...
                             </p>
                         </div>
                     ) : error ? (
-                        <div className="mx-5 mt-6 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">
-                            {error}
+                        <div
+                            role="alert"
+                            className="mx-5 mt-6 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700"
+                        >
+                            <p>{error}</p>
+                            <button
+                                type="button"
+                                onClick={() => void loadSessions()}
+                                className="mt-2 min-h-11 font-semibold underline"
+                            >
+                                Coba lagi
+                            </button>
                         </div>
                     ) : activeTab === 'qr' ? (
-                        <div className="mx-auto mt-6 flex w-full max-w-xl flex-col gap-4 px-5 lg:grid lg:max-w-none lg:grid-cols-[minmax(0,1fr)_24rem] lg:grid-rows-[repeat(5,auto)_1fr] lg:items-start lg:gap-x-6 lg:px-6">
-                            <div className="flex items-center justify-between rounded-xl border border-gray-100 bg-white p-4 shadow-sm lg:col-start-2">
-                                <div>
-                                    <h3 className="font-bold text-blue-600">
-                                        {selectedSession?.class_name ??
-                                            'Belum ada sesi'}
-                                    </h3>
-                                    <p className="mt-1 text-xs text-gray-500">
-                                        {selectedSession
-                                            ? formatRange(selectedSession)
-                                            : 'Buka sesi untuk memulai absensi'}
-                                    </p>
-                                </div>
-                                <span
-                                    className={`rounded-md px-3 py-1 text-xs font-bold ${
-                                        windowState.active
-                                            ? 'bg-emerald-100 text-emerald-700'
-                                            : 'bg-gray-200 text-gray-600'
-                                    }`}
-                                >
-                                    {windowState.active ? 'Aktif' : 'Nonaktif'}
-                                </span>
-                            </div>
+                        <div className="mx-auto mt-6 flex w-full max-w-xl flex-col gap-4 px-5 lg:grid lg:max-w-none lg:grid-cols-[minmax(0,1fr)_24rem] lg:grid-rows-[repeat(7,auto)_1fr] lg:items-start lg:gap-x-6 lg:px-6">
+                            <SessionPicker
+                                sessions={sessions}
+                                value={selectedSessionId}
+                                onChange={setSelectedSessionId}
+                                className="lg:col-start-2"
+                            />
 
-                            {selectedSession && (
-                                <div className="flex items-center justify-center gap-2 rounded-xl border border-blue-100 bg-white py-3 lg:col-start-2">
-                                    <Clock
-                                        size={16}
-                                        className="text-[#1E3A8A]"
-                                    />
-                                    <span className="text-sm font-semibold text-[#1E3A8A]">
-                                        {windowState.label}
+                            <div className="rounded-xl border border-gray-100 bg-white p-4 shadow-sm lg:col-start-2">
+                                <div className="flex items-center justify-between gap-3">
+                                    <div className="min-w-0">
+                                        <h2 className="text-brand font-bold">
+                                            {selectedSession?.class_name ??
+                                                'Belum ada sesi'}
+                                        </h2>
+                                        <p className="mt-1 text-xs text-gray-600">
+                                            {selectedSession
+                                                ? formatRange(
+                                                      selectedSession.start_at,
+                                                      selectedSession.end_at,
+                                                  )
+                                                : 'Buka sesi untuk memulai absensi'}
+                                        </p>
+                                    </div>
+                                    <span
+                                        className={cn(
+                                            'rounded-md px-3 py-1 text-xs font-bold',
+                                            windowState.active
+                                                ? 'bg-emerald-100 text-emerald-700'
+                                                : 'bg-gray-200 text-gray-700',
+                                        )}
+                                    >
+                                        {windowState.active
+                                            ? 'Aktif'
+                                            : 'Nonaktif'}
                                     </span>
                                 </div>
-                            )}
-
-                            <div className="flex min-h-[300px] flex-col items-center justify-center rounded-2xl border border-gray-100 bg-white p-8 shadow-sm lg:col-start-1 lg:row-span-6 lg:row-start-1 lg:min-h-[32rem]">
-                                {selectedSession ? (
-                                    <div className="flex w-full flex-col items-center">
-                                        <div className="w-full max-w-[14.5rem] rounded-2xl bg-white p-3 shadow-inner ring-1 ring-slate-200 md:max-w-[min(22rem,60vh)] lg:max-w-[min(28rem,65vh)]">
-                                            <QRCodeSVG
-                                                value={qrValue}
-                                                size={208}
-                                                marginSize={2}
-                                                level="M"
-                                                className="h-auto w-full"
-                                            />
-                                        </div>
-                                        <span className="mt-3 font-mono text-[10px] tracking-widest text-slate-400">
-                                            TOKEN: {selectedSession.qr_payload}
-                                        </span>
-                                    </div>
-                                ) : (
-                                    <div className="text-center text-gray-400">
-                                        <p className="text-sm font-medium">
-                                            Belum ada sesi absensi
-                                        </p>
-                                        <p className="mt-1 text-xs">
-                                            Buka sesi baru untuk menampilkan QR.
-                                        </p>
-                                    </div>
+                                {selectedSession && (
+                                    <p className="text-brand mt-3 flex items-center gap-2 border-t border-gray-100 pt-3 text-sm font-semibold">
+                                        <Clock size={16} aria-hidden="true" />
+                                        {windowState.label}
+                                    </p>
                                 )}
                             </div>
 
-                            <div className="rounded-xl border border-gray-800 bg-white p-4 lg:col-start-2">
+                            <SessionQrCard
+                                session={selectedSession}
+                                state={windowState}
+                                onCreate={() => {
+                                    setShowCreate(true);
+                                    assignmentSelectRef.current?.focus();
+                                }}
+                                className="lg:col-start-1 lg:row-span-8 lg:row-start-1"
+                            />
+
+                            <div className="rounded-xl border border-gray-200 bg-white p-4 lg:col-start-2">
                                 <p className="text-center text-xs font-medium text-gray-800">
-                                    Setiap token hanya valid untuk satu sesi dan
-                                    sekali per siswa. Screenshot tidak dapat
-                                    digunakan.
+                                    QR ini berlaku selama sesi berlangsung, satu
+                                    kali per siswa. Periksa status lokasi di
+                                    Monitor untuk menemukan absen dari luar
+                                    kelas.
                                 </p>
                             </div>
 
@@ -450,10 +500,10 @@ export default function TeacherClassView() {
                                         key={stat.label}
                                         className="flex flex-col items-center justify-center rounded-xl border border-gray-100 bg-white p-4 shadow-sm"
                                     >
-                                        <p className="text-xl font-bold text-[#1E3A8A]">
+                                        <p className="text-brand text-xl font-bold">
                                             {stat.count}
                                         </p>
-                                        <p className="mt-1 text-[10px] font-bold text-[#1E3A8A]">
+                                        <p className="text-brand mt-1 text-center text-xs font-bold">
                                             {stat.label}
                                         </p>
                                     </div>
@@ -464,7 +514,7 @@ export default function TeacherClassView() {
                                 <button
                                     type="button"
                                     onClick={() => setActiveTab('monitor')}
-                                    className="flex-1 rounded-xl bg-[#1E3A8A] py-4 font-semibold text-white shadow-md transition-transform active:scale-95"
+                                    className="bg-brand text-brand-foreground flex-1 rounded-xl py-4 font-semibold shadow-md transition-transform active:scale-95"
                                 >
                                     Monitor Live
                                 </button>
@@ -473,26 +523,62 @@ export default function TeacherClassView() {
                                     onClick={() =>
                                         setShowCreate((value) => !value)
                                     }
-                                    className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#1E3A8A] py-4 font-semibold text-white shadow-md transition-transform active:scale-95"
+                                    aria-expanded={showCreate}
+                                    className="bg-brand text-brand-foreground flex flex-1 items-center justify-center gap-2 rounded-xl py-4 font-semibold shadow-md transition-transform active:scale-95"
                                 >
-                                    <Plus size={18} /> Buka Sesi
+                                    <Plus size={18} aria-hidden="true" /> Buka
+                                    Sesi
                                 </button>
                             </div>
+
+                            {(canClose || canCancel) && (
+                                <div className="flex gap-4 lg:col-start-2">
+                                    {canClose && (
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            className="min-h-11 flex-1"
+                                            onClick={() =>
+                                                setPendingAction('close')
+                                            }
+                                        >
+                                            Tutup Sesi
+                                        </Button>
+                                    )}
+                                    {canCancel && (
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            className="min-h-11 flex-1 text-rose-700"
+                                            onClick={() =>
+                                                setPendingAction('cancel')
+                                            }
+                                        >
+                                            Batalkan Sesi
+                                        </Button>
+                                    )}
+                                </div>
+                            )}
 
                             {showCreate && (
                                 <form
                                     onSubmit={handleCreateSession}
                                     className="space-y-4 rounded-xl border border-gray-200 bg-white p-4 shadow-sm lg:col-start-2"
                                 >
-                                    <p className="text-sm font-bold text-[#1E3A8A]">
+                                    <h2 className="text-brand text-sm font-bold">
                                         Buka Sesi Absensi
-                                    </p>
+                                    </h2>
 
                                     <div>
-                                        <label className="mb-1 block text-xs font-bold text-gray-500">
+                                        <label
+                                            htmlFor="assignment"
+                                            className="mb-1 block text-xs font-bold text-gray-500"
+                                        >
                                             MATA PELAJARAN
                                         </label>
                                         <select
+                                            id="assignment"
+                                            ref={assignmentSelectRef}
                                             value={assignmentId}
                                             onChange={(event) =>
                                                 setAssignmentId(
@@ -520,10 +606,14 @@ export default function TeacherClassView() {
 
                                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-1">
                                         <div>
-                                            <label className="mb-1 block text-xs font-bold text-gray-500">
+                                            <label
+                                                htmlFor="start-at"
+                                                className="mb-1 block text-xs font-bold text-gray-500"
+                                            >
                                                 MULAI
                                             </label>
                                             <input
+                                                id="start-at"
                                                 type="datetime-local"
                                                 value={startAt}
                                                 onChange={(event) =>
@@ -535,10 +625,14 @@ export default function TeacherClassView() {
                                             />
                                         </div>
                                         <div>
-                                            <label className="mb-1 block text-xs font-bold text-gray-500">
+                                            <label
+                                                htmlFor="end-at"
+                                                className="mb-1 block text-xs font-bold text-gray-500"
+                                            >
                                                 SELESAI
                                             </label>
                                             <input
+                                                id="end-at"
                                                 type="datetime-local"
                                                 value={endAt}
                                                 onChange={(event) =>
@@ -569,6 +663,13 @@ export default function TeacherClassView() {
                         </div>
                     ) : (
                         <div>
+                            <SessionPicker
+                                sessions={sessions}
+                                value={selectedSessionId}
+                                onChange={setSelectedSessionId}
+                                className="px-4 py-4 md:px-6 md:pb-0"
+                            />
+
                             <div className="flex gap-2 overflow-x-auto border-b border-gray-200 bg-white px-4 py-4 md:mx-6 md:mt-6 md:rounded-t-xl md:border-x md:border-t">
                                 {(
                                     [
@@ -638,11 +739,11 @@ export default function TeacherClassView() {
                                                         className="flex items-center justify-between rounded-xl border-l-4 border-l-gray-200 bg-white p-4 shadow-sm"
                                                     >
                                                         <div>
-                                                            <h4 className="text-sm font-bold text-gray-900">
+                                                            <h2 className="text-sm font-bold text-gray-900">
                                                                 {
                                                                     participant.name
                                                                 }
-                                                            </h4>
+                                                            </h2>
                                                             <p className="mt-1 text-xs text-gray-500">
                                                                 NIS{' '}
                                                                 {participant.student_number ??
@@ -694,7 +795,34 @@ export default function TeacherClassView() {
                         </div>
                     )}
                 </div>
-            </div>
+
+                <ConfirmDialog
+                    open={pendingAction !== null}
+                    onOpenChange={(open) => {
+                        if (!open) {
+                            setPendingAction(null);
+                        }
+                    }}
+                    title={
+                        pendingAction === 'cancel'
+                            ? 'Batalkan sesi ini?'
+                            : 'Tutup sesi ini?'
+                    }
+                    description={
+                        pendingAction === 'cancel'
+                            ? 'Sesi akan dihapus. Hanya bisa bila belum ada yang hadir atau mengajukan izin.'
+                            : 'Siswa tidak bisa memindai QR lagi setelah sesi ditutup.'
+                    }
+                    confirmLabel={
+                        pendingAction === 'cancel'
+                            ? 'Batalkan Sesi'
+                            : 'Tutup Sesi'
+                    }
+                    destructive={pendingAction === 'cancel'}
+                    processing={isActing}
+                    onConfirm={() => void handleConfirmAction()}
+                />
+            </StandalonePage>
         </>
     );
 }
